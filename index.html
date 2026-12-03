@@ -527,7 +527,7 @@ button.wide{width:100%;border-radius:10px}
 #askDlg{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px;animation:askF .15s ease}#askDlg[hidden]{display:none}
 @media (min-width:600px){#askDlg{align-items:center}}
 .askCard{width:min(440px,100%);background:var(--surf);color:var(--tx);border-radius:20px;padding:20px 20px 14px;box-shadow:0 12px 40px rgba(0,0,0,.35);animation:askU .2s cubic-bezier(.2,.8,.2,1);margin-bottom:env(safe-area-inset-bottom)}
-.askT{font-size:17px;font-weight:600;color:var(--tx2);line-height:1.35}.askB{margin-top:8px;font-size:14.5px;color:var(--mut);line-height:1.45;white-space:pre-line}.askF{margin-top:12px}.askF input{width:100%}
+.askT{font-size:17px;font-weight:600;color:var(--tx2);line-height:1.35}.askB{margin-top:8px;font-size:14.5px;color:var(--mut);line-height:1.45;white-space:pre-line}.askB.html{white-space:normal;max-height:62vh;overflow:auto}.stInfo h5{margin:10px 0 4px;font-size:13.5px;color:var(--tx)}.stInfo ul{margin:0;padding-left:18px}.stInfo li{margin:3px 0;font-size:13.5px}.stInfo .ok{color:var(--ok)}.stInfo .no{color:var(--bad)}.stInfo p{margin:10px 0 0;font-size:12.5px}.stLink{background:none;border:0;padding:0;margin-top:6px;color:var(--acc);font:inherit;font-size:13.5px;cursor:pointer;text-decoration:underline}.askF{margin-top:12px}.askF input{width:100%}
 .askA{display:flex;flex-direction:column-reverse;gap:8px;margin-top:18px}.askA button{width:100%;padding:12px;border-radius:12px;font-size:15px;font-weight:500}.askA .askNo{border:1px solid var(--line);background:none}.askA .askOk.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
 @media (min-width:600px){.askA{flex-direction:row;justify-content:flex-end}.askA button{width:auto;padding:9px 18px}}
 @keyframes askF{from{opacity:0}}@keyframes askU{from{transform:translateY(24px);opacity:0}}
@@ -858,7 +858,7 @@ button.wide{width:100%;border-radius:10px}
   <div class="savebar" id="saveBar"><button class="pri" id="saveSet">💾 Salva impostazioni</button></div>
   <div class="card" data-vp="dat">
     <h4>📈 Statistiche anonime</h4>
-    <p class="mut">Solo se le attivi, l'app invia dati <b>anonimi</b> per capire quante persone la usano: installazione, apertura (una volta al giorno), versione, tipo di dispositivo, specialità e sezioni usate. <b>Nessun nome, ufficio, dato dell'agenda o posizione</b>. Servizio: Umami, senza cookie. Spegnendo l'interruttore non viene più inviato nulla e i segni salvati sul telefono vengono cancellati.</p>
+    <p class="mut">Facoltative. Se le attivi, l'app invia solo <b>quali funzioni usi</b>, in forma anonima, per capire come migliorarla. <b>Mai</b> date, orari, note, nomi, ufficio o contenuto dell'agenda. Servizio Umami (server UE), senza cookie. Spegnendo l'interruttore non viene più inviato nulla.</p><button type="button" class="stLink" id="statsWhat">Cosa viene inviato, nel dettaglio</button>
     <label class="swt" style="margin-top:8px"><input type="checkbox" id="statsOn"><i></i><span>Invia statistiche anonime</span></label>
   </div>
   <div class="card" data-vp="dat" id="fsCard">
@@ -934,7 +934,7 @@ function ask(msg,o={}){return new Promise(res=>{const d=$('#askDlg');let m=Strin
  const mo=m.match(/OK\s*=\s*([^·\n]+)/i),mn=m.match(/Annulla\s*=\s*([^·\n]+)/i);const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);if(mo&&!ok)ok=cap(mo[1].trim());if(mn&&!no)no=cap(mn[1].trim());
  m=m.replace(/\n?\s*OK\s*=[^\n]*/i,'').replace(/\n?\s*Annulla\s*=[^\n]*/i,'').trim();
  const lines=m.split('\n'),t=o.title||lines.shift(),body=lines.join('\n').trim(),danger=/elimin|cancell|rimuov|svuot|scolleg|dimentic|sovrascr|irreversib/i.test(t+body)&&!o.safe;
- d.querySelector('.askT').textContent=t;const b=d.querySelector('.askB');b.textContent=body;b.hidden=!body;
+ d.querySelector('.askT').textContent=t;const b=d.querySelector('.askB');b.textContent=body;b.hidden=!body;b.classList.toggle('html',!!o.html);if(o.html){b.innerHTML=o.html;b.hidden=false}
  const f=d.querySelector('.askF');f.innerHTML=o.input?`<input type="${o.input}" id="askIn" value="${esc(o.value||'')}">`:'';f.hidden=!o.input;
  const bo=d.querySelector('.askOk'),bn=d.querySelector('.askNo');bo.textContent=ok||(o.info?'Ho capito':danger?'Conferma':'OK');bn.textContent=no||'Annulla';bn.hidden=!!o.info;bo.classList.toggle('danger',danger&&!o.info);
  const end=v=>{d.hidden=true;document.removeEventListener('keydown',kd,true);bo.onclick=bn.onclick=d.onclick=null;ask.open=null;res(v)};
@@ -955,7 +955,7 @@ const UNDO={rec:null,last:null,t:null,
  async undo(){const r=this.last;this.last=null;clearInterval(this.t);$('#undoBar').classList.remove('on');if(!r)return;const put=[],del=[];
   r.prev.forEach((v,k)=>{if(v){put.push(v);DAYS.set(k,v)}else{del.push(k);DAYS.delete(k)}});
   if(put.length)await DB.putMany(put);if(del.length)await DB.delMany(del);if(MODE==='day'&&$('#modal').classList.contains('open')&&r.prev.has(E?.date))openDay(E.date);refresh();toast('Modifica annullata')}};
-document.addEventListener('click',e=>{if(e.target.closest('#undoBtn'))UNDO.undo();else if(e.target.closest('#undoX')){clearInterval(UNDO.t);UNDO.last=null;$('#undoBar').classList.remove('on')}});
+document.addEventListener('click',e=>{if(e.target.closest('#undoBtn')){UNDO.undo();um('annulla')}else if(e.target.closest('#undoX')){clearInterval(UNDO.t);UNDO.last=null;$('#undoBar').classList.remove('on')}});
 
 /* Palette stile Google Calendar */
 const PAL={tomato:'#d50000',flamingo:'#e67c73',tangerine:'#f4511e',banana:'#f6bf26',sage:'#33b679',basil:'#0b8043',peacock:'#039be5',blueberry:'#3f51b5',lavender:'#7986cb',grape:'#8e24aa',cocoa:'#795548',graphite:'#616161'};
@@ -1430,7 +1430,7 @@ function vmRender(){const off=VF.filter(([k])=>!vfOn(k)).length;
  $('#vmenu').innerHTML=[['month','▦ Mese'],['week','☰ Settimana'],['day','▤ Giorno'],['agenda','☷ Agenda']].map(([k,l])=>`<button data-vm="${k}" class="${k===calView?'on':''}">${l}</button>`).join('')+
  `<hr><div class="vmLbl">Mostra${off?` <a data-vfall>Tutto</a>`:''}</div>`+VF.map(([k,l])=>`<button data-vf="${k}" class="vmChk ${vfOn(k)?'ck':''}"><i>${vfOn(k)?'✓':''}</i>${l}</button>`).join('')+
  `<hr><button data-expp>📤 Esporta periodo…</button>`}
-document.addEventListener('click',e=>{const f=e.target.closest('[data-vf],[data-vfall]');if(f){e.stopPropagation();if(f.dataset.vf)vfS[f.dataset.vf]=!vfOn(f.dataset.vf);else vfS={};try{localStorage.setItem('agVF',JSON.stringify(vfS))}catch(x){}if(view!=='cal')go('cal');renderCal();vmRender();return}
+document.addEventListener('click',e=>{const f=e.target.closest('[data-vf],[data-vfall]');if(f){e.stopPropagation();if(f.dataset.vf)vfS[f.dataset.vf]=!vfOn(f.dataset.vf);else vfS={};um('filtro',{voce:VF.some(v=>v[0]===f.dataset.vf)?f.dataset.vf+(vfS[f.dataset.vf]===false?' off':' on'):'tutti'});try{localStorage.setItem('agVF',JSON.stringify(vfS))}catch(x){}if(view!=='cal')go('cal');renderCal();vmRender();return}
  if(e.target.closest('[data-expp]')){$('#vmenu').hidden=true;openExport();return}
  const g=e.target.closest('[data-agd]');if(g){openDay(g.dataset.agd);return}
  if(e.target.closest('[data-agmore]')){agN+=28;renderAgenda();return}});
@@ -1526,7 +1526,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-share]');i
 async function importFromHash(){const m=location.hash.match(/^#imp=([\w-]+)/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
  let o;try{o=JSON.parse(ub64u(m[1]))}catch{return toast('Link non valido')}return importObj(o)}
 function importObj(...a){return undoRun('Giornata importata',importObj_0,a)}
-async function importObj_0(o){if(!o||!o.date||!/^\d{4}-\d{2}-\d{2}$/.test(o.date))return toast('Giornata non valida');
+async function importObj_0(o){if(!o||!o.date||!/^\d{4}-\d{2}-\d{2}$/.test(o.date))return toast('Giornata non valida');um('import',{tipo:'giornata condivisa'});
  const old=DAYS.get(o.date),busy=old&&!old.auto&&(old.note||old.tags?.length||old.acts?.length||old.seRanges);
  const sum=[`${parse(o.date).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}`,o.status==='lavoro'?'Orario '+(o.ranges||'—'):STATI[o.status]||o.status,o.seRanges&&'SE '+o.seRanges,o.spRanges&&'SP '+o.spRanges,(o.tags||[]).join(', '),(o.acts||[]).map(a=>a.t).join(', '),o.note].filter(Boolean).join('\n');
  if(!await ask(`Aggiungere questa giornata alla tua agenda?\n\n${sum}${busy?'\n\n⚠ Quel giorno hai già dei dati: verranno sostituiti.':''}`))return;
@@ -1726,7 +1726,7 @@ $('#dayView').addEventListener('click',e=>{
 {let x0=null,y0=null;$('#dayView').addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
  $('#dayView').addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)(dx<0?$('#next'):$('#prev')).click()},{passive:true})}
 function goDay(ds){dayCur=ds;calView='day';cur=parse(ds);cur.setDate(1);miniM=new Date(cur);renderCal()}
-$('#viewSeg').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;calView=b.dataset.view;if(calView==='week')wkCur=iso(monday(TODAY().slice(0,7)===iso(cur).slice(0,7)?new Date():cur));if(calView==='agenda'){agStart=TODAY().slice(0,7)===iso(cur).slice(0,7)?TODAY():iso(cur);agN=42}if(calView==='day'){const t=TODAY();dayCur=(t.slice(0,7)===iso(cur).slice(0,7))?t:iso(cur)}renderCal()});
+$('#viewSeg').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;calView=b.dataset.view;um('vista',{nome:calView});if(calView==='week')wkCur=iso(monday(TODAY().slice(0,7)===iso(cur).slice(0,7)?new Date():cur));if(calView==='agenda'){agStart=TODAY().slice(0,7)===iso(cur).slice(0,7)?TODAY():iso(cur);agN=42}if(calView==='day'){const t=TODAY();dayCur=(t.slice(0,7)===iso(cur).slice(0,7))?t:iso(cur)}renderCal()});
 /* selettore mese/anno */
 let mpY=null;
 function openMPick(){const p=$('#mpick');mpY=mpY??cur.getFullYear();const now=new Date();
@@ -1834,7 +1834,7 @@ mqMob.addEventListener('change',placeLayout); placeLayout();
 $('#hdrToday').onclick=()=>{if(view!=='cal')go('cal');$('#btnToday').click()};
 $('#hdrView').onclick=e=>{e.stopPropagation();const m=$('#vmenu');vmRender();m.hidden=!m.hidden};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vmopen]');if(!b)return;e.stopPropagation();const m=$('#vmenu');vmRender();m.hidden=!m.hidden},true);
-document.addEventListener('click',e=>{if(e.target.closest('[data-vf],[data-vfall],.vmLbl'))return;const b=e.target.closest('#vmenu [data-vm]');$('#vmenu').hidden=true;if(!b)return;if(view!=='cal')go('cal');calView=b.dataset.vm;const t=TODAY(),inM=t.slice(0,7)===iso(cur).slice(0,7);
+document.addEventListener('click',e=>{if(e.target.closest('[data-vf],[data-vfall],.vmLbl'))return;const b=e.target.closest('#vmenu [data-vm]');$('#vmenu').hidden=true;if(!b)return;if(view!=='cal')go('cal');calView=b.dataset.vm;um('vista',{nome:calView});const t=TODAY(),inM=t.slice(0,7)===iso(cur).slice(0,7);
  if(calView==='day')dayCur=inM?t:iso(cur);if(calView==='week')wkCur=iso(monday(inM?new Date():cur));if(calView==='agenda'){agStart=inM?t:iso(cur);agN=42}renderCal()});
 $('#weekView').addEventListener('click',e=>{const r=e.target.closest('[data-wk]');if(r)openDay(r.dataset.wk)});
 {let x0=null,y0=null;$('#agView').addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
@@ -2462,8 +2462,8 @@ function collectDay(){
  if(!isWork(E)){Object.assign(E,{rcConv:0,spRanges:'',spOv:false,studioh:0,op:'',opNote:'',p104h:0,buono:0,stra:0,esterna:false,fdv:false,richiesta:false,tags:[],ind:{},pb:0,sind:0,rec:0,recRanges:'',trn:[],shiftId:'',ranges:'',seRanges:'',ctAuto:false,buonoMan:false})}
 }
 function saveDay(...a){return undoRun('Giornata salvata',saveDay_0,a)}
-async function saveDay_0(){const st0=DAYS.get(E.date)?.status;if(st0&&st0!==E.status&&!absRange()){collectDay();await askRunDelete(E.date,st0)}
- if(absRange()){collectDay();if(!await absApply_0())return}else await flushDay();$('#modal').classList.remove('open','drawer');refresh()}
+async function saveDay_0(){const e0=E,st0=DAYS.get(E.date)?.status;if(st0&&st0!==E.status&&!absRange()){collectDay();await askRunDelete(E.date,st0)}
+ if(absRange()){collectDay();if(!await absApply_0())return}else await flushDay();$('#modal').classList.remove('open','drawer');refresh();statDay(e0)}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&MODE==='welcome'&&$('#modal').classList.contains('open'))welcomeSave();if(e.key==='Escape')closeModal()});
 
@@ -2831,13 +2831,13 @@ $('#v-set').addEventListener('click',async e=>{
 $('#saveSet').onclick=async()=>{
  setDirty=false; readSet(); T.plans.forEach(p=>p.rotation=p.rotation.slice(0,p.weeks)); sortPlans();
  await freezePast();
- S=structuredClone(T); await DB.setMeta('settings',S);
+ S=structuredClone(T); await DB.setMeta('settings',S);um('impostazioni',{specialita:(REPARTI[S.reparto]||{}).n||'non indicata',contatori:S.ctrMode==='left'?'rimanenti':'usati'});
  T=structuredClone(S); renderSet(); toast('Impostazioni salvate');
  $('#v-set').classList.remove('insec'); scrollTo(0,0);
 };
 
 /* ===== Backup ===== */
-$('#bkExp').onclick=()=>download(`backup_agenda_ps_${TODAY()}.json`,JSON.stringify({v:5,settings:S,theme:document.documentElement.dataset.theme,days:[...DAYS.values()]},null,1),'application/json');
+$('#bkExp').onclick=()=>um('backup',{tipo:'file'})||download(`backup_agenda_ps_${TODAY()}.json`,JSON.stringify({v:5,settings:S,theme:document.documentElement.dataset.theme,days:[...DAYS.values()]},null,1),'application/json');
 $('#bkImp').onclick=()=>$('#bkFile').click();
 $('#bkFile').onchange=async e=>{
  try{let j=JSON.parse(await e.target.files[0].text());
@@ -2846,7 +2846,7 @@ $('#bkFile').onchange=async e=>{
    if(!ok)return ask.info('Password errata.');j=ok}
   if(!j.settings||!Array.isArray(j.days))throw 0;
   if(!await ask(`Ripristinare ${j.days.length} giornate? I dati attuali verranno sostituiti.`))return;
-  await DB.clear();await DB.putMany(j.days);S=migrate(j.settings);await DB.setMeta('settings',S);if(j.theme){applyTheme(j.theme);DB.setMeta('theme',j.theme)}await load();T=structuredClone(S);setDirty=false;refresh();toast('Backup ripristinato: giornate, impostazioni e personalizzazioni')}
+  await DB.clear();await DB.putMany(j.days);S=migrate(j.settings);await DB.setMeta('settings',S);if(j.theme){applyTheme(j.theme);DB.setMeta('theme',j.theme)}await load();T=structuredClone(S);setDirty=false;refresh();um('backup',{tipo:'ripristino'});toast('Backup ripristinato: giornate, impostazioni e personalizzazioni')}
  catch{ask.info('File di backup non valido')} e.target.value='';
 };
 $('#wipe').onclick=async()=>{if(await ask('Cancellare TUTTE le giornate? (le impostazioni restano)')&&await ask('Sicuro? Operazione irreversibile.')){await DB.clear();DAYS.clear();S.since=TODAY();await DB.setMeta('settings',S);refresh()}};
@@ -2888,7 +2888,7 @@ async function makeCloudBackup(){
  let pw=await DB.getMeta('cbPw');
  if(!pw){pw=await askPassword({title:'Password per il backup cifrato',confirm:true,remember:true}); if(pw==null)return; if(pwRemember)await DB.setMeta('cbPw',pw)}
  toast('Cifratura in corso…');
- const env=await encryptBackup({v:5,settings:S,theme:document.documentElement.dataset.theme,days:[...DAYS.values()]},pw);
+ um('backup',{tipo:'cifrato'});const env=await encryptBackup({v:5,settings:S,theme:document.documentElement.dataset.theme,days:[...DAYS.values()]},pw);
  const name=`agenda_ps_${TODAY()}.rsbak.json`, blob=new Blob([JSON.stringify(env)],{type:'application/json'}), file=new File([blob],name,{type:'application/json'});
  let shared=false;
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:'Backup Agenda PS',text:'Backup cifrato Agenda PS'});shared=true}catch(e){if(e.name==='AbortError')return}}
@@ -2983,12 +2983,38 @@ const statDev=()=>{const u=navigator.userAgent;return /android/i.test(u)?'Androi
 const statVer=()=>APP_VERSION.startsWith('__')?'locale':'v'+APP_VERSION;
 function statsOpen(){if(!statsOn())return;const t=TODAY();
  if(isStandalone()&&!LS.g('apsInst')){LS.s('apsInst','1');um('installazione',{versione:statVer(),sistema:statDev()})}
- if(LS.g('apsDay')!==t){LS.s('apsDay',t);um('apertura',{modo:isStandalone()?'app installata':'browser',versione:statVer(),sistema:statDev(),specialita:(REPARTI[S.reparto]||{}).n||'non indicata'})}}
+ if(LS.g('apsDay')!==t){LS.s('apsDay',t);um('apertura',{modo:isStandalone()?'app installata':'browser',versione:statVer(),sistema:statDev(),specialita:(REPARTI[S.reparto]||{}).n||'non indicata',tema:document.documentElement.dataset.theme||'',contatori:S.ctrMode==='left'?'rimanenti':'usati'});
+  try{if(coAlerts().length)um('avviso',{tipo:'c.o. in scadenza'})}catch{}}}
 function statsSet(on){LS.s('apsStats',on?'1':'0');if(on){LS.s('umami.disabled',null);statsOpen()}else{LS.s('apsDay',null);LS.s('apsInst',null);LS.s('umami.disabled','1')}if($('#statsOn'))$('#statsOn').checked=on}
+const STAT_INFO=`<div class="stInfo"><h5 class="ok">✅ Cosa viene inviato</h5><ul>
+<li>Installazione e apertura dell'app (al massimo una volta al giorno)</li>
+<li>Versione, sistema (Android, iOS…), app installata o browser</li>
+<li>Specialità scelta, solo la categoria (es. «Postale»)</li>
+<li>Funzioni usate: sezioni, viste, filtri, tema, annulla, export, backup</li>
+<li>Tipo generico di giornata salvata: servizio, riposo, c.o., permesso, recupero, altra assenza</li>
+<li>Nomi delle attività <b>predefinite</b> registrate (es. «Perquisizione», «SIT»)</li>
+<li>Avvisi mostrati (incongruenze, c.o. in scadenza) ed eventuali errori tecnici dell'app</li></ul>
+<h5 class="no">⛔ Cosa non viene mai inviato</h5><ul>
+<li>Date, orari, ore, straordinari, buoni pasto, saldi e contatori</li>
+<li>Note, attività o voci personalizzate, testi scritti da te</li>
+<li>Tipo di assenza specifico (malattia, L.104, congedi…): solo «altra assenza» o «permesso»</li>
+<li>Nome, ufficio, intestazione, posizione, contatti</li>
+<li>Il contenuto dell'agenda e dei backup</li></ul>
+<p>Servizio Umami Cloud (server UE): niente cookie, niente identificativi personali, niente profilazione. Il consenso resta salvato e non viene richiesto di nuovo; lo revochi quando vuoi da Impostazioni → Dati.</p></div>`;
+const statsConsent=()=>ask('',{title:'📈 Statistiche anonime',html:"<p style='margin:0 0 4px'>Vuoi aiutare a migliorare Agenda PS? È facoltativo e l'app funziona allo stesso modo.</p>"+STAT_INFO,ok:'Attiva',no:'No, grazie',safe:true});
 async function statsAsk(){if(LS.g('apsStats')!=null)return;
- const ok=await ask("Statistiche anonime\nAiuti a migliorare Agenda PS? L'app invierebbe solo dati anonimi: versione, tipo di dispositivo, specialità e funzioni usate.\nNessun nome, ufficio o dato dell'agenda. Puoi cambiare idea quando vuoi in Impostazioni → Dati.\nOK = Sì, invia · Annulla = No, grazie",{safe:true});
- statsSet(ok);toast(ok?'Grazie! Statistiche anonime attive':'Nessuna statistica inviata')}
-document.addEventListener('change',e=>{if(e.target.id==='statsOn'){statsSet(e.target.checked);toast(e.target.checked?'Statistiche anonime attive':'Statistiche disattivate: nessun dato viene più inviato')}});
+ const ok=await statsConsent();statsSet(ok);toast(ok?'Grazie! Statistiche anonime attive':'Nessuna statistica inviata')}
+document.addEventListener('change',async e=>{if(e.target.id!=='statsOn')return;const c=e.target;
+ if(c.checked){c.checked=false;if(!await statsConsent())return toast('Nessuna statistica inviata');statsSet(true);toast('Statistiche anonime attive')}
+ else{statsSet(false);toast('Statistiche disattivate: nessun dato viene più inviato')}});
+document.addEventListener('click',e=>{if(e.target.closest('#statsWhat'))ask('',{title:'📈 Cosa inviano le statistiche',html:STAT_INFO,info:true})});
+const STAT_KNOWN=new Set(Object.values(REPARTI).flatMap(r=>[...r.acts,...r.tags]).concat(ACTDEF));
+function statKind(d){const s=d.status||'';return !s||s==='lavoro'?'servizio':s==='riposo'||s==='festivo'?'riposo':s==='co'||s==='ferie'?'c.o.':['permesso','p104','psind','studio'].includes(s)?'permesso':['recupero','riposo_comp'].includes(s)?'recupero':'altra assenza'}
+function statDay(d){if(!statsOn()||!d)return;um('giornata',{tipo:statKind(d)});
+ const n=[...new Set([...(d.acts||[]).map(a=>a.t),...(d.tags||[])])].filter(x=>STAT_KNOWN.has(x)).slice(0,6);n.forEach(x=>um('attivita',{nome:x}));
+ try{if(incon(d).length)um('avviso',{tipo:'incongruenza'})}catch{}}
+let statErr=0;const statE=(m,l)=>{if(statsOn()&&statErr++<5)um('errore',{msg:String(m||'').replace(/\d{2,}/g,'#').slice(0,80),riga:l||0,versione:statVer()})};
+addEventListener('error',e=>statE(e.message,e.lineno));addEventListener('unhandledrejection',e=>statE(e.reason?.message||e.reason,0));
 addEventListener('appinstalled',()=>{if(statsOn()&&!LS.g('apsInst')){LS.s('apsInst','1');um('installazione',{versione:statVer(),sistema:statDev()})}$('#instGate').hidden=true;$('#btnInstall').hidden=true;toast('App installata ✓')});
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){
  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{swReg=reg;
@@ -3002,7 +3028,7 @@ if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){
 /* ===== Tema chiaro/scuro ===== */
 function applyTheme(t){document.documentElement.dataset.theme=t;$('#btnTheme').textContent=t==='light'?'🌙':'☀️';
  document.querySelector('meta[name=theme-color]').content=t==='light'?'#ffffff':'#131314';try{localStorage.setItem('rsTheme',t)}catch(e){}}
-$('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';applyTheme(t);DB.setMeta('theme',t)};
+$('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';applyTheme(t);um('tema',{nome:t});DB.setMeta('theme',t)};
 
 /* ===== Navigazione ===== */
 let view='cal';
