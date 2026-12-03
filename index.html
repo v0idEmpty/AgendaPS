@@ -545,7 +545,8 @@ button.wide{width:100%;border-radius:10px}
 .py-f{display:block;padding:10px 0;border-bottom:1px solid var(--line)}.py-f:last-of-type{border-bottom:0}.py-f>span{display:block;font-size:13.5px;margin-bottom:5px}.py-f>span b{font-weight:600;color:var(--tx2)}.py-f>span em{font-style:normal;font-size:11.5px;color:var(--mut)}.py-f input,.py-f select{width:100%}.py-f>small{display:block;font-size:11.5px;color:var(--mut);margin-top:5px;line-height:1.35}
 .py-f.in{display:flex;align-items:center;justify-content:space-between;gap:10px}.py-f.in>span{margin:0}.py-f.in>span small{display:block;font-size:11.5px;color:var(--mut);font-weight:400}.py-f.in input{width:96px;text-align:right}.py-f.in input[type=month]{width:150px;text-align:left}
 .py-ind{padding:9px 0;border-bottom:1px solid var(--line)}.py-ind:last-child{border-bottom:0}.py-ind>b{display:block;font-size:13.5px;font-weight:600;color:var(--tx2);margin-bottom:5px}.py-ind select{width:auto}.py-ind small{font-size:11.5px}
-.py-side{display:flex;justify-content:space-between;align-items:baseline;font-size:13px}.py-side b{font-size:16px;color:var(--tx2);font-variant-numeric:tabular-nums}
+.py-side{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;color:var(--tx)}.py-side b{font-size:16px;font-weight:600;color:var(--tx2);font-variant-numeric:tabular-nums;white-space:nowrap}.py-side em{font-style:normal;color:var(--mut);font-weight:400;margin-left:2px}.py-side a{color:var(--acc);font-weight:600;text-decoration:none;white-space:nowrap}
+#ndNav nav button[data-v="pay"]{display:none}#ndSide #sidePayCard{padding:10px 12px!important}
 .askB{margin-top:8px;font-size:14.5px;color:var(--mut);line-height:1.45;white-space:pre-line}.askB.html{white-space:normal;max-height:62vh;overflow:auto}.stInfo h5{margin:10px 0 4px;font-size:13.5px;color:var(--tx)}.stInfo ul{margin:0;padding-left:18px}.stInfo li{margin:3px 0;font-size:13.5px}.stInfo .ok{color:var(--ok)}.stInfo .no{color:var(--bad)}.stInfo p{margin:10px 0 0;font-size:12.5px}.stLink{background:none;border:0;padding:0;margin-top:6px;color:var(--acc);font:inherit;font-size:13.5px;cursor:pointer;text-decoration:underline}.askF{margin-top:12px}.askF input{width:100%}
 .askA{display:flex;flex-direction:column-reverse;gap:8px;margin-top:18px}.askA button{width:100%;padding:12px;border-radius:12px;font-size:15px;font-weight:500}.askA .askNo{border:1px solid var(--line);background:none}.askA .askOk.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
 @media (min-width:600px){.askA{flex-direction:row;justify-content:flex-end}.askA button{width:auto;padding:9px 18px}}
@@ -700,7 +701,7 @@ button.wide{width:100%;border-radius:10px}
     <button class="create" data-create><span>＋</span>Crea</button>
     <div class="sideCard todayCard" id="sideToday"></div>
     <div class="sideCard"><h4 id="sbTitle"></h4><div id="sideBal"></div></div>
-    <div class="sideCard" id="sidePayCard" style="cursor:pointer" title="Apri le buste paga"><h4>Prossima busta</h4><div id="sidePay"></div></div>
+    <div class="sideCard" id="sidePayCard" style="cursor:pointer" title="Apri le buste paga"><div id="sidePay"></div></div>
     <div class="sideCard" id="sideTrnCard" style="cursor:pointer" title="Apri le giornate di aggiornamento"><h4 id="stTitle"></h4><div id="sideTrn"></div></div>
   </aside>
   <div>
@@ -3067,6 +3068,52 @@ function payBusta(m){const c=S.pay.cfg,a=c.aliq/100,Q=QBY(c.qual),R=[];let tot=0
  const note=m.slice(5)==='02'?'Possibile conguaglio fiscale dell\'anno precedente, non incluso':'';
  return{m,R,tot,A,tags,note,ver:S.pay.ver[m]}}
 const payNext=()=>{const t=new Date(),m=TODAY().slice(0,7),day=t.getDate(),lim=m.slice(5)==='12'?15:23;return day<=lim?m:ymAdd(m,1)};
+/* --- lettura locale del PDF NoiPA (pdf.js caricato solo su richiesta, nessun invio) --- */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+async function pdfLib(){if(window.pdfjsLib)return window.pdfjsLib;
+ await new Promise((ok,ko)=>{const s=document.createElement('script');s.src=PDFJS+'pdf.min.js';s.onload=ok;s.onerror=()=>ko(new Error('rete'));document.head.appendChild(s)});
+ window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return window.pdfjsLib}
+async function pdfLines(buf,L){L=L||await pdfLib();const doc=await L.getDocument({data:buf,isEvalSupported:false}).promise,out=[];
+ for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),W=pg.getViewport({scale:1}).width,tc=await pg.getTextContent(),rows=[];
+  tc.items.forEach(it=>{const s=(it.str||'').trim();if(!s)return;const y=it.transform[5],x0=it.transform[4]/W,x1=(it.transform[4]+(it.width||0))/W;let r=rows.find(r=>Math.abs(r.y-y)<=2.5);if(!r)rows.push(r={y,it:[]});r.it.push({s,x:x0,xe:x1})});
+  rows.sort((a,b)=>b.y-a.y).forEach(r=>{r.it.sort((a,b)=>a.x-b.x);out.push({p,t:r.it.map(i=>i.s).join(' ').replace(/\s+/g,' ').trim(),it:r.it})})}
+ await doc.destroy();return out}
+const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+function parseCedolino(lines){
+ const NUM=/^-?\d{1,3}(\.\d{3})*,\d{2}$/,r={},warn=[],all=lines.map(l=>l.t).join('\n');
+ const nums=l=>l.it.flatMap(i=>i.s.split(' ').filter(s=>NUM.test(s)).map(s=>({v:pyNum(s),xe:i.xe})));
+ let m=all.match(/RATA:?\s*([A-Za-zÀ-ú]+)\s+(\d{4})/i);if(m){const i=MESI.indexOf(m[1].toLowerCase());if(i>=0)r.ym=m[2]+'-'+pad(i+1)}
+ m=all.match(/Qualifica:?\s*([A-Z0-9]{4})\b/);if(m&&QUAL.some(q=>q[0]===m[1]))r.qual=m[1];
+ else{m=all.match(/Inquad\.?:?\s*([A-ZÀ-Ú .+0-9]+?)\s{1,}(Tipo|$)/m);if(m){const n=m[1].trim().toLowerCase(),q=QUAL.find(q=>q[1].toLowerCase()===n);if(q)r.qual=q[0]}}
+ const ri=lines.findIndex(l=>/DATI RIEPILOGATIVI/i.test(l.t)),R=ri>=0?lines.slice(ri):lines;
+ const first=(re,arr=R)=>{const l=arr.find(l=>re.test(l.t));if(!l)return null;const n=nums(l);return n.length?n[n.length-1].v:null};
+ r.stip=first(/^Stipendio\b/);r.altri=first(/^Altri assegni\b/);r.acc=first(/^Assegni accessori\b/)??0;r.rit=first(/^Altre ritenute\b/)??0;r.arrD=first(/^Arretrati a debito\b/)??0;
+ if(first(/^Arretrati a credito\b/))warn.push('arretrati a credito');if(first(/^Tredicesima\b/))warn.push('tredicesima');
+ const ci=R.findIndex(l=>/^Conguagli fiscali/i.test(l.t));r.cong=0;
+ if(ci>=0){const l=R.slice(ci+1).find(l=>/^Totale\b(?!\s*(netto)?:)/.test(l.t));if(l){nums(l).forEach(n=>{if(n.xe<.88)r.cong+=n.v;else warn.push('rimborsi o conguagli a credito')})}}
+ m=all.match(/Totale netto:?\s*(-?[\d.]+,\d{2})/);if(m)r.netto=pyNum(m[1]);
+ m=all.match(/Aliquota massima:?\s*([\d.]+,\d{2}|\d+)/);if(m)r.aliq=pyNum(m[1]);
+ r.opf=0;let ore=0,oreOk=false,scadA='',scadR='';
+ lines.forEach(l=>{const t=l.t;
+  if(/ORD\.?\s*PUBBL\.?\s*F\.?\s*SEDE/i.test(t)){const n=nums(l);if(n.length)r.opf+=n[n.length-1].v}
+  if(/STRAORDINARIO/i.test(t)){const q=t.match(/Qt[aà]\.?\s*([\d.]+,\d{2})/i);if(q){ore+=pyNum(q[1]);oreOk=true}}
+  const sc=t.match(/scad\.?\s*(\d{2})\/(\d{4})/i);if(sc){const v=sc[2]+'-'+sc[1];if(/ADDIZ/i.test(t)){if(v>scadA)scadA=v}else if(/ARRETRATI/i.test(t)){if(v>scadR)scadR=v}}
+  if(/\bdal \d{2}\/\d{4} al \d{2}\/\d{4}/i.test(t)&&!warn.includes('FESI'))warn.push('FESI');
+  if(/730|CONGUAGLIO FISCALE/i.test(t)&&!warn.includes('rimborsi o conguagli a credito'))warn.push('rimborsi o conguagli a credito')});
+ r.opf=Math.round(r.opf*100)/100;r.cong=Math.round(r.cong*100)/100;if(scadA)r.congEnd=scadA;if(scadR)r.arrDEnd=scadR;if(oreOk)r.ore=ore;
+ return{r,warn:[...new Set(warn)],found:['ym','qual','stip','altri','netto','aliq'].filter(k=>r[k]!=null&&r[k]!=='')}}
+let PYPDF=null;
+async function payPdfPick(){
+ if(!await ask('',{title:'📄 Leggi il PDF del cedolino',html:`<p style="margin:0 0 8px">Scegli il PDF scaricato da NoiPA (sezione Cedolino). L'app legge i numeri e compila i campi per te.</p><div class="py-lock" style="margin:0">🔒 <b>Il cedolino resta sul tuo telefono.</b> Viene letto dall'app senza essere inviato a nessuno (nemmeno allo sviluppatore) e non viene salvato: dopo la lettura il file viene scartato e restano solo i numeri che confermi tu.</div>`,ok:'Scegli il PDF',no:'Annulla',safe:true}))return;
+ let inp=$('#pyPdfIn');if(!inp){inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,.pdf';inp.id='pyPdfIn';inp.hidden=true;document.body.appendChild(inp);
+  inp.addEventListener('change',async()=>{const f=inp.files[0];inp.value='';if(!f)return;toast('Lettura del cedolino…');
+   let buf=await f.arrayBuffer();try{const lines=await pdfLines(buf);const P=parseCedolino(lines);lines.length=0;
+    if(P.found.length<4)return ask.info('Cedolino non riconosciuto\nIl file non sembra un cedolino NoiPA leggibile. Puoi inserire i dati a mano.');
+    PYPDF=P;PV='cfg';renderPay();scrollTo(0,0)}
+   catch(e){ask.info(/rete/.test(e.message)?'Serve la connessione\nPer leggere il PDF l\'app scarica una volta il lettore (pdf.js). Il cedolino non viene inviato. Riprova online o inserisci i dati a mano.':'Lettura non riuscita\nIl PDF potrebbe essere protetto o danneggiato. Puoi inserire i dati a mano.')}
+   finally{buf=null}})}
+ inp.click()}
+
 let PV='main';
 async function paySave(){await DB.setMeta('settings',S)}
 function renderPay(){const w=$('#payWrap');if(!w)return;
@@ -3076,7 +3123,7 @@ function renderPay(){const w=$('#payWrap');if(!w)return;
 function payIntroHtml(){return `<div class="card py-intro"><div class="py-ico">💶</div><h3>Stima delle prossime buste paga</h3>
  <p class="mut">Inserisci una sola volta pochi numeri dal tuo ultimo cedolino NoiPA: l'app calcola la parte fissa, la tredicesima e l'accessorio dai turni, dagli straordinari e dalle indennità del calendario.</p>
  <div class="py-lock">🔒 Tutto resta sul tuo telefono: i dati del cedolino non vengono inviati a nessuno e non entrano nelle statistiche.</div>
- <button class="pri" data-pv="cfg" style="margin-top:14px">Inizia</button></div>`}
+ <div class="row" style="justify-content:center;margin-top:14px"><button class="pri" data-pypdf>📄 Leggi il PDF del cedolino</button><button data-pv="cfg">✍️ Inserisci a mano</button></div></div>`}
 function payMainHtml(){const c=S.pay.cfg,m0=payNext(),B=[0,1,2].map(i=>payBusta(ymAdd(m0,i)));
  const colr={fx:'#378ADD',tr:'#1D9E75',ac:'#EF9F27',ar:'#7F77DD',fe:'#D4537E'};
  const card=(b,open)=>{const pos=b.R.filter(r=>r.v>0),sum=pos.reduce((t,r)=>t+r.v,0)||1,tg=b.tags.has('previsto')?'previsto':'stima';
@@ -3098,8 +3145,8 @@ function payMainHtml(){const c=S.pay.cfg,m0=payNext(),B=[0,1,2].map(i=>payBusta(
   <div class="py-r"><span><i class="py-dot" style="background:#EF9F27"></i>Non pagate (basket o in attesa)</span><b>${fmtH(bas)}</b></div>
   <div class="py-r"><span><i class="py-dot" style="background:#85B7EB"></i>Ancora da liquidare</span><b>${fmtH(arr)}</b></div></div>`}
  else strBox=`<h4 class="py-h">Ore di straordinario</h4><div class="card mut s" style="font-size:13px">Quando verifichi un cedolino inserisci anche le ore di straordinario pagate: l'app calcolerà quante restano non pagate (basket).</div>`;
- return `<div class="py-top"><h2>Buste paga</h2><div class="row"><button data-pyver>✓ Verifica cedolino</button><button class="ico" data-pv="imp" title="Importi e tariffe" aria-label="Importi e tariffe">⚙️</button></div></div>
- <div class="py-meta mut s">${esc(QBY(c.qual)[1])} · aliquota ${c.aliq}% · dati dal cedolino di ${ymLbl(c.ym,1).toLowerCase()} · <a href="#" data-pv="cfg">aggiorna</a></div>
+ return `<div class="py-top"><h2>Buste paga</h2><div class="row"><button data-pyver title="Confronta con il cedolino arrivato">✓ Verifica</button><button data-pv="cfg" title="Rifai l'inserimento dei dati del cedolino">📝 Dati</button><button class="ico" data-pv="imp" title="Importi e tariffe" aria-label="Importi e tariffe">⚙️</button></div></div>
+ <div class="py-meta mut s">${esc(QBY(c.qual)[1])} · aliquota ${c.aliq}% · dati dal cedolino di ${ymLbl(c.ym,1).toLowerCase()} · <a href="#" data-pv="cfg">rifai inserimento</a></div>
  ${B.map((b,i)=>card(b,i===0)).join('')}
  ${strBox}
  <h4 class="py-h">FESI ${y} · pagamento luglio ${y+1}</h4><div class="card">${F.L.length?F.L.map(x=>`<div class="py-r s2"><span>${esc(x.l)} · ${Math.round(x.q*100)/100} × ${eur(x.u)}</span><span>${eur(x.tot)}</span></div>`).join('')+`<div class="py-r" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Netto stimato</span><b>≈ ${eur0(F.lordo*(1-PV_ACC)*(1-a))} €</b></div>`:'<div class="mut s">Nessuna presenza registrata quest\'anno.</div>'}</div>
@@ -3108,7 +3155,7 @@ function payMainHtml(){const c=S.pay.cfg,m0=payNext(),B=[0,1,2].map(i=>payBusta(
 const PYF=[
  ['ym','Mese del cedolino','month','In alto a sinistra: «RATA». Scegli un mese senza tredicesima, FESI o rimborsi (non dicembre, febbraio o luglio).'],
  ['qual','Qualifica','qual','Pagina 1, riquadro «Posizione giuridico-economica» → «Inquad.» (es. AGENTE).'],
- ['stip','Stipendio','num','Pagina 1, «Competenze fisse» → «Stipendio» (es. 1.714,69).'],
+ ['stip','Stipendio','num','Pagina 1, «Competenze fisse» → «Stipendio» (es. 1714,69).'],
  ['altri','Altri assegni','num','Pagina 1, «Competenze fisse» → «Altri assegni» (es. 625,54).'],
  ['acc','Assegni accessori','num','Pagina 1, «Competenze accessorie» → «Assegni accessori». Se non c\'è, scrivi 0.'],
  ['opf','di cui O.P. fuori sede','num','Pagina 2: somma le righe «ORD.PUBBL. F. SEDE». Se non ci sono, lascia 0.',1],
@@ -3117,16 +3164,17 @@ const PYF=[
  ['congEnd','Conguagli fino a','month','Pagina 2: la data «scad.» accanto alle addizionali (es. 11/2026).',1],
  ['arrD','Arretrati a debito','num','Pagina 1, «Competenze fisse» → «Arretrati a debito», se presente. Altrimenti 0.',1],
  ['arrDEnd','Arretrati a debito fino a','month','Pagina 2: la data «scad.» accanto a «ARRETRATI … ANNO PRECEDENTE».',1],
- ['aliq','Aliquota massima','num','In fondo, «Importi progressivi» → «Aliquota massima» (es. 23,00).'],
- ['netto','Totale netto','num','In fondo a destra: «Totale netto» (es. 1.844,14).']];
-function payCfgHtml(){const c=S.pay.cfg||{ym:ymAdd(TODAY().slice(0,7),-1),qual:'MAG2',aliq:23,opf:0,rit:0,cong:0,arrD:0,acc:0};
+ ['aliq','Aliquota massima','num','In fondo, «Importi progressivi» → «Aliquota massima» (es. 23).'],
+ ['netto','Totale netto','num','In fondo a destra: «Totale netto» (es. 1844,14).']];
+function payCfgHtml(){const d0={ym:ymAdd(TODAY().slice(0,7),-1),qual:S.pay.cfg?.qual||'MAG2',aliq:23,opf:0,rit:0,cong:0,arrD:0,acc:0},c=PYPDF?{...d0,...PYPDF.r}:S.pay.cfg||d0;
  const fld=([k,l,t,h,opt])=>{const v=c[k]??'';
   const inp=t==='qual'?`<select data-pyf="${k}">${QUAL.map(q=>`<option value="${q[0]}" ${q[0]===v?'selected':''}>${q[1]}</option>`).join('')}</select>`:t==='month'?`<input type="month" data-pyf="${k}" value="${v}">`:`<input inputmode="decimal" data-pyf="${k}" value="${v===''?'':String(v).replace('.',',')}" placeholder="0,00">`;
   return `<label class="py-f"><span><b>${l}</b>${opt?' <em>se presente</em>':''}</span>${inp}<small>📍 ${h}</small></label>`};
+ const pdfBox=PYPDF?`<div class="py-note ok" style="margin:0 0 10px">📄 Dati letti dal PDF: controlla che corrispondano al cedolino e premi Salva. Il file è già stato scartato.${PYPDF.r.ore!=null?' Il netto e le ore di straordinario pagate verranno registrati anche come cedolino verificato.':''}</div>${PYPDF.warn.length?`<div class="py-note wn" style="margin:0 0 10px">Questo cedolino contiene ${PYPDF.warn.join(', ')}: la stima sarà meno precisa. Se puoi, usa il cedolino di un mese normale.</div>`:''}`:`<button data-pypdf style="width:100%;margin-bottom:10px">📄 Compila leggendo il PDF del cedolino</button>`;
  return `<div class="py-top"><h2>Dati dal cedolino</h2></div>
  <div class="py-lock">🔒 Questi numeri restano solo sul telefono e non vengono inviati a nessuno.</div>
- <div class="card">${PYF.map(fld).join('')}<div id="pyChk"></div>
- <div class="row" style="justify-content:flex-end;margin-top:12px"><button data-pv="main">Annulla</button><button class="pri" data-pycfgsave>Salva</button></div></div>`}
+ ${pdfBox}<div class="card">${PYF.map(fld).join('')}<div id="pyChk"></div>
+ <div class="row" style="justify-content:flex-end;margin-top:12px"><button data-pv="${S.pay.cfg?'main':'intro'}" data-pyclr>Annulla</button><button class="pri" data-pycfgsave>Salva</button></div></div>`}
 const pyNum=v=>{v=String(v??'').trim().replace(/\s/g,'');if(!v)return 0;if(/,/.test(v))v=v.replace(/\./g,'').replace(',','.');return +v||0};
 function payCfgRead(){const o={};$$('[data-pyf]').forEach(e=>{const k=e.dataset.pyf,t=PYF.find(f=>f[0]===k)[2];o[k]=t==='num'?pyNum(e.value):e.value});return o}
 function payCfgCheck(){const b=$('#pyChk');if(!b)return;const c=payCfgRead(),w=[],Q=QBY(c.qual);
@@ -3139,10 +3187,11 @@ function payCfgCheck(){const b=$('#pyChk');if(!b)return;const c=payCfgRead(),w=[
 async function payCfgSave(){const c=payCfgRead(),miss=['ym','stip','altri','aliq','netto'].filter(k=>!c[k]);
  if(miss.length)return ask.info('Mancano alcuni dati\nCompila almeno mese, stipendio, altri assegni, aliquota massima e totale netto.');
  if(c.cong>0&&!c.congEnd)c.congEnd=c.ym.slice(0,4)+'-11';
- const first=!S.pay.cfg;S.pay.cfg=c;await paySave();um('buste',{azione:first?'configurata':'aggiornata'});PV='main';renderPay();renderSide(cur.getFullYear());toast('Dati del cedolino salvati sul telefono')}
+ const first=!S.pay.cfg;S.pay.cfg=c;if(PYPDF&&PYPDF.r.netto&&c.ym===PYPDF.r.ym)S.pay.ver[c.ym]={net:c.netto,ore:PYPDF.r.ore??null};PYPDF=null;await paySave();um('buste',{azione:first?'configurata':'aggiornata'});PV='main';renderPay();renderSide(cur.getFullYear());toast('Dati del cedolino salvati sul telefono')}
 function payImpHtml(){const P=S.pay.imp,c=S.pay.cfg,rt=strRates(TODAY().slice(0,7),c?.qual),rt27=strRates('2027-01',c?.qual);
  const n=(k,l,h)=>`<label class="py-f in"><span><b>${l}</b><small>${h}</small></span><input inputmode="decimal" data-pyi="${k}" value="${dec2(P[k])}"></label>`;
- return `<div class="py-top"><h2>Importi e tariffe</h2></div>
+ return `<div class="py-top"><h2>Importi e tariffe</h2><button data-pv="cfg">📝 Rifai dati cedolino</button></div>
+ <div class="py-note wn" style="margin:0 0 12px">⚠️ Questi valori sono già impostati secondo contratto, accordo FESI e regole NoiPA in vigore. Modificali solo se sei sicuro, ad esempio dopo un nuovo accordo o se il cedolino riporta importi diversi.</div>
  <div class="card"><h4>Straordinario · ${esc(QBY(c?.qual)[1])}</h4>
  <div class="py-r"><span>Feriale</span><b>${eur(rt[0])} €/h</b></div><div class="py-r"><span>Notturno o festivo</span><b>${eur(rt[1])} €/h</b></div><div class="py-r"><span>Notturno e festivo</span><b>${eur(rt[2])} €/h</b></div>
  <div class="mut s" style="margin-top:6px">Calcolate dal parametro della qualifica (DPR 53/2025). Dal 2027 previste: ${rt27.map(eur).join(' · ')} €/h.</div></div>
@@ -3165,14 +3214,15 @@ async function payVerify(){const m0=payNext(),def=ymAdd(m0,-1);
  const d=net-b.tot;renderPay();renderSide(cur.getFullYear());
  await ask.info(`${ymLbl(m)} verificato\nStimati ${eur(b.tot)} € · accreditati ${eur(net)} € · differenza ${d>=0?'+':'−'}${eur(Math.abs(d))} €.${Math.abs(d)>20?'\nSe la differenza resta alta anche nei prossimi mesi, aggiorna i dati del cedolino.':''}`)}
 function sidePay(){const el=$('#sidePay');if(!el)return;
- if(!S.pay.cfg){el.innerHTML=`<div class="mut s" style="font-size:12.5px">Stima le prossime buste paga dai tuoi turni. <a href="#" data-gopay style="color:var(--acc);font-weight:600">Configura</a></div>`;return}
- try{const b=payBusta(payNext());el.innerHTML=`<div class="py-side"><span>${ymLbl(b.m)}</span><b>≈ ${eur0(b.tot)} €</b></div><div class="mut s" style="font-size:11.5px">accessorio di ${ymLbl(ymAdd(b.m,-S.pay.lag),1).toLowerCase()}: ${eur(accNet(b.A.L,S.pay.cfg.aliq/100))} € netti</div>`}catch(e){el.innerHTML=''}}
+ if(!S.pay.cfg){el.innerHTML=`<div class="py-side"><span>💶 Buste paga</span><a href="#" data-gopay>Configura ›</a></div>`;return}
+ try{const b=payBusta(payNext());el.innerHTML=`<div class="py-side"><span>💶 Busta di ${ymLbl(b.m).split(' ')[0].toLowerCase()}</span><b>≈ ${eur0(b.tot)} € <em>›</em></b></div>`}catch(e){el.innerHTML=''}}
 document.addEventListener('click',async e=>{
  const g=e.target.closest('[data-gopay]');if(g){e.preventDefault();closeNav&&closeNav();PV=S.pay.cfg?(g.closest('#setHome')?'imp':'main'):'intro';return go('pay')}
  if(e.target.closest('#sidePayCard')&&!e.target.closest('a,button')){closeNav&&closeNav();PV='main';return go('pay')}
  if(!e.target.closest('#v-pay'))return;
- const p=e.target.closest('[data-pv]');if(p){e.preventDefault();PV=p.dataset.pv;renderPay();scrollTo(0,0);return}
+ const p=e.target.closest('[data-pv]');if(p){e.preventDefault();if(p.dataset.pv!=='cfg'||p.hasAttribute('data-pyclr'))PYPDF=null;PV=p.dataset.pv;renderPay();scrollTo(0,0);return}
  if(e.target.closest('[data-pycfgsave]'))return payCfgSave();
+ if(e.target.closest('[data-pypdf]'))return payPdfPick();
  if(e.target.closest('[data-pyimpsave]'))return payImpSave();
  if(e.target.closest('[data-pyver]'))return payVerify();
  if(e.target.closest('[data-pyreset]')){if(!await ask('Ripristinare gli importi predefiniti?\nTariffe, indennità e FESI tornano ai valori di partenza.'))return;S.pay.imp=PAYIMP();S.pay.ind={};S.pay.lag=2;S.pay.ctr='2027-03';await paySave();renderPay();return toast('Valori ripristinati')}
