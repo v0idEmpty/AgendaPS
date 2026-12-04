@@ -1246,6 +1246,7 @@ function extras(d){
   else if(isVar(d))r.push([C.tag,'Variazione in programmazione (non retribuita)']);
   (d.trn||[]).forEach(id=>{const t=trnById(id);if(t)r.push([col(t.color),'Agg.: '+t.name])});
   if(d.buono)r.push([C.buono,d.buono>1?'Doppio buono':'Buono pasto']);
+  if(+d.mp>0)r.push([C.buono,d.mp>1?'2 mancati pasti':'Mancato pasto']);
   if(d.stra)r.push([C.stra,'Straord. '+fmtH(d.stra)+(d.seRanges?' ('+d.seRanges+' SE)':'')]);
   if(rcH(d))r.push([PAL.blueberry,'A riposo comp. '+fmtH(rcH(d))]);
   if(spR(d))r.push([C.sp,'Straord. programmato '+fmtH(spH(d))+' ('+spR(d)+')']);
@@ -1374,6 +1375,7 @@ function cellEvents(x){
   if(spR(x))ln.push([C.sp,`(${spR(x)} SP)`]);
   if(isChange(x))ln.push([C.ct,'C.T.']);else if(isVar(x))ln.push([C.tag,'Var. progr.']);
   if(x.buono)ln.push([C.buono,x.buono>1?'🍽🍽 Doppio buono':'🍽 Buono pasto']);
+  if(+x.mp>0)ln.push([C.buono,x.mp>1?'🥪 2 mancati pasti':'🥪 Mancato pasto']);
   if(x.stra>4&&!x.richiesta)ln.push([C.al,'⚠ Richiesta al dirigente']);
   if(x.esterna)ln.push([C.ext,'🚓 Esterna']);
   if(x.fdv)ln.push([C.fdv,'🧾 Foglio di viaggio']);
@@ -1626,7 +1628,7 @@ function dayItems(x){
  const L=[],R2=[];
  if(isWork(x)){const sh=shiftById(x.shiftId),c=sh?col(sh.color):PAL.graphite;
   const rr=parseR(x.ranges);
-  const det=[x.buono?(x.buono>1?'🍽🍽 Doppio buono':'🍽 Buono'):'',isChange(x)?'C.T.':'',x.esterna?'🚓 Esterna':'',x.fdv?'🧾 F. viaggio':'',...(x.tags||[]).map(t=>ico(t)+' '+t)].filter(Boolean);
+  const det=[x.buono?(x.buono>1?'🍽🍽 Doppio buono':'🍽 Buono'):'',+x.mp>0?(x.mp>1?'🥪 2 mancati pasti':'🥪 Mancato pasto'):'',isChange(x)?'C.T.':'',x.esterna?'🚓 Esterna':'',x.fdv?'🧾 F. viaggio':'',...(x.tags||[]).map(t=>ico(t)+' '+t)].filter(Boolean);
   rr.forEach(([a,b],i)=>L.push({a,b,c,lt:sh&&LIGHT.has(sh.color),t:i?'Rientro':(x.trn?.length?'Aggiornamento':'Servizio'),k:'shift',det:i?[]:det}));
   if(rr.length){const a0=Math.min(...rr.map(r=>r[0])),b1=Math.max(...rr.map(r=>r[1]));
    [['pb','pbPos','Permesso breve',C.pm],['p104h','p104Pos','Permesso L.104',col('flamingo')],['sind','sindPos','Perm. sindacale',C.pm],['studioh','studioPos','Perm. studio',col('blueberry')]].forEach(([k,pk,lab,cc])=>{const h=+x[k]||0;if(!h)return;
@@ -1921,7 +1923,9 @@ function openDay(ds){
   <details class="orow"><summary><i>⚡</i><span>Straordinario emergente</span><em id="eSEtot" data-e="nessuno"></em></summary><div class="obody"><div id="rg_seRanges" class="rged se"></div></div></details>
   <details class="orow" id="oxRec"><summary><i>↺</i><span>Recupero permessi</span><em id="eRECtot" data-e="nessuno"></em></summary><div class="obody"><div class="mut s" style="margin-bottom:6px">Ore lavorate per recuperare un permesso breve: non contano come orario ordinario. Puoi anche spostarci un rientro con ↺.</div><div id="rg_recRanges" class="rged"></div><div id="eRecBox"></div></div></details>
   <details class="orow"><summary><i>📅</i><span>Straordinario programmato</span><em id="eSPtot" data-e="nessuno"></em></summary><div class="obody"><div id="rg_spRanges" class="rged sp"></div><div id="eSPwarn"></div></div></details>
-  <details class="orow"><summary><i>🍽</i><span>Buono pasto</span><em id="oxBuono"></em></summary><div class="obody"><div class="mut s" style="margin-bottom:6px">Buono pasto <span id="eBAuto"></span></div><div class="seg" id="eBuono" style="display:flex">${[0,1,2].map(n=>`<button data-v="${n}" class="${E.buono===n?'on':''}" style="flex:1">${['No','1','Doppio'][n]}</button>`).join('')}</div><label class="swt" id="eBp2W" style="margin-top:10px" hidden><input type="checkbox" id="eBp2"><i></i><span>Secondo buono accreditato <span class="mut s">· dopo averlo verificato</span></span></label></div></details>
+  <details class="orow"><summary><i>🍽</i><span>Buono pasto</span><em id="oxBuono"></em></summary><div class="obody"><div class="mut s" style="margin-bottom:6px">Buono pasto <span id="eBAuto"></span></div><div class="seg" id="eBuono" style="display:flex">${[0,1,2].map(n=>`<button data-v="${n}" class="${E.buono===n?'on':''}" style="flex:1">${['No','1','Doppio'][n]}</button>`).join('')}</div><label class="swt" id="eBp2W" style="margin-top:10px" hidden><input type="checkbox" id="eBp2"><i></i><span>Secondo buono accreditato <span class="mut s">· dopo averlo verificato</span></span></label>
+  <div class="mut s" style="margin:12px 0 6px">Oppure, in missione: <b>mancato pasto</b> <span class="mut">(foglio di viaggio, al posto del buono)</span></div><div class="seg" id="eMp" style="display:flex">${[0,1,2].map(n=>`<button data-v="${n}" class="${(+E.mp||0)===n?'on':''}" style="flex:1">${['No','1 pasto','2 pasti'][n]}</button>`).join('')}</div>
+  <div class="mut s" id="eMpH" style="margin-top:6px"></div></div></details>
   <details class="orow"><summary><i>⇄</i><span>Cambio turno</span><em id="oxCt" data-e="no"></em></summary><div class="obody">
    <label class="row" style="gap:8px;cursor:pointer"><input type="checkbox" id="eCambio" ${E.cambio?'checked':''} style="width:18px;height:18px;accent-color:var(--acc)"> <span>Cambio turno</span> <span class="mut s" id="eAutoCh"></span></label>
    <div id="eCtType" class="row" style="margin-top:8px"><span class="mut s">Variazione disposta</span><div class="seg" id="eCtSeg"><button data-ct="uff">D'ufficio</button><button data-ct="prog">In programmazione</button></div><span class="mut s" id="eCtInfo"></span></div>
@@ -1967,7 +1971,7 @@ function openDay(ds){
  </div>
  </div>
  <div class="foot dfoot"><button class="danger ico" data-reset title="Svuota giornata: cancella tutto ciò che hai inserito e lascia solo l'orario di servizio" aria-label="Svuota giornata">🗑</button><span class="grow"></span><button data-cancel>Annulla</button><button class="pri" data-save id="eSave" disabled>Salva</button></div>`;
- dayTab='ora'; ACTSEL=''; indOn={}; absOpen=ABS.includes(E.status); renderActs(); rngAll(); syncModal(); $('#modal').classList.add('open','drawer'); collectDay(); daySnap=snapDay();
+ dayTab='ora'; ACTSEL=''; indOn={}; absOpen=ABS.includes(E.status); renderActs(); rngAll(); perqMini(); syncModal(); $('#modal').classList.add('open','drawer'); collectDay(); daySnap=snapDay();
 }
 let dayTab='ora', absOpen=false, ACTSEL='';
 const PERM=[
@@ -2082,21 +2086,28 @@ const fmtT=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)
 function shiftRanges(str,startMin){const r=parseR(str);if(!r.length)return '';const d=startMin-Math.min(...r.map(x=>x[0]));return r.map(([a,b])=>fmtT(a+d)+'-'+fmtT(b+d)).join(', ')}
 const perqBase=()=>plannedRanges(E.date)||(shiftById(rotShift(E.date))?.ranges)||E.ranges||'09:00-15:00';
 let PQ0=null;
-function perqAsk(show){
- const box=$('#ePerq'); if(!show){box.innerHTML='';PQ0=null;return}
- const base=perqBase(), rientro=parseR(base).length>1, pl=parseR(base), ps=pl.length?Math.min(...pl.map(x=>x[0])):null, st=S.rules.perqStart||'06:00';
- PQ0={ranges:E.ranges,shiftId:E.shiftId,seRanges:E.seRanges||'',stra:E.stra,esterna:E.esterna,fdv:E.fdv};
+const hasPerq=()=>(E.tags||[]).some(x=>/^perquisiz/i.test(x));
+function perqMini(){const box=$('#ePerq');if(!box)return;PQ0=null;if(!hasPerq()){box.innerHTML='';return}
+ const r=parseR(E.ranges),st=r.length?fmtT(Math.min(...r.map(x=>x[0]))):'';
+ box.innerHTML=`<div class="card perqC"><div class="row" style="align-items:center;gap:8px;flex-wrap:nowrap"><span class="grow">🚪 <b style="font-weight:500;color:var(--tx2)">Perquisizione</b>${st?` · entrata alle <b>${st}</b>`:''}</span><button data-perqopen>Modifica orario</button></div></div>`}
+function perqAsk(show,reopen){
+ const box=$('#ePerq'); if(!show){perqMini();return}
+ const base=perqBase(), rientro=parseR(base).length>1, pl=parseR(base), ps=pl.length?Math.min(...pl.map(x=>x[0])):null;
+ const cur=parseR(E.ranges),st=reopen&&cur.length?fmtT(Math.min(...cur.map(x=>x[0]))):(S.rules.perqStart||'06:00');
+ let se=E.seRanges||'',pauseOn=true;
+ if(reopen){const g=gapsOf(E.ranges);if(g&&se.includes(g)){se=se.split(',').map(x=>x.trim()).filter(x=>x&&!g.split(',').map(y=>y.trim()).includes(x)).join(', ')}else pauseOn=!g}
+ PQ0={ranges:E.ranges,shiftId:E.shiftId,seRanges:se,stra:se?rangesH(se):(reopen?0:E.stra),esterna:E.esterna,fdv:E.fdv,_reopen:!!reopen,_se0:E.seRanges||'',_stra0:E.stra};
  const q=ps!=null?[1,2,3].map(h=>ps-h*60).filter(m=>m>=0):[toMin('05:00'),toMin('06:00')];
  box.innerHTML=`<div class="card perqC">
   <div class="row" style="align-items:center"><b class="grow" style="font-weight:500;color:var(--tx2)">🚪 Orario della perquisizione</b><span class="pgTag" style="border-style:solid">applicato</span></div>
   <div class="mut s">Turno previsto ${esc(base)}${rientro?' · il rientro si sposta di conseguenza':''}</div>
   <div class="mut s" style="margin-top:10px">A che ora sei entrato?</div>
   <div class="perqQ">${q.map(m=>`<button data-perqset="${fmtT(m)}"><b>${fmtT(m)}</b>${ps!=null?`<small>${(ps-m)/60}h prima</small>`:''}</button>`).join('')}<label class="perqT"><small>altro orario</small><input type="time" id="perqStart" value="${st}"></label></div>
-  ${rientro?`<label class="swt" style="margin-top:12px"><input type="checkbox" id="perqPause" checked><i></i><span>Pausa pranzo saltata <span class="mut s">· conta come straordinario</span></span></label>`:''}
+  ${rientro?`<label class="swt" style="margin-top:12px"><input type="checkbox" id="perqPause" ${pauseOn?'checked':''}><i></i><span>Pausa pranzo saltata <span class="mut s">· conta come straordinario</span></span></label>`:''}
   <div class="perqRes">Orario: <b id="perqRes"></b><div class="mut s" id="perqCT"></div></div>
   <div class="row" style="margin-top:10px;gap:14px;align-items:center">
-   <label class="swt"><input type="checkbox" id="perqExt" checked><i></i><span>🚓 Esterna</span></label>
-   <span class="row" style="gap:6px;align-items:center"><span>🧾 Foglio di viaggio</span><span class="seg" id="perqFdv"><button data-fv="1">Sì</button><button data-fv="0" class="on">No</button></span></span></div>
+   <label class="swt"><input type="checkbox" id="perqExt" ${!reopen||E.esterna?'checked':''}><i></i><span>🚓 Esterna</span></label>
+   <span class="row" style="gap:6px;align-items:center"><span>🧾 Foglio di viaggio</span><span class="seg" id="perqFdv"><button data-fv="1" ${reopen&&E.fdv?'class="on"':''}>Sì</button><button data-fv="0" ${reopen&&E.fdv?'':'class="on"'}>No</button></span></span></div>
   <div class="row" style="margin-top:12px;gap:8px"><button data-perq="undo" style="border:0;color:var(--mut)">↺ Rimetti l'orario previsto</button><span class="grow"></span><button class="pri" data-perq="ok">Fatto</button></div>
   <p class="mut s" style="margin-top:6px">Le modifiche sono già nella giornata: basta premere Salva. Se sei andato oltre, aggiungi lo straordinario (es. 12:00-19:00).</p></div>`;
  $$('#ePerq [data-perqset]').forEach(b=>b.classList.toggle('on',b.dataset.perqset===st));
@@ -2113,7 +2124,8 @@ function perqPrev(){const m=toMin($('#perqStart').value);if(m==null)return;const
  $('#perqRes').textContent=r.replace(/,\s*/g,' · '); $('#perqCT').textContent=[gp?`pausa ${gp} come straordinario`:'',pl.length?(an>=(+S.rules.ctMin||2)?`anticipo ${fmtH(an)} → cambio turno automatico`:an>0?`anticipo ${fmtH(an)}`:''):''].filter(Boolean).join(' · ')}
 function oraSum(){if(!$('#oxOraV'))return;const sh=shiftById(E.shiftId);
 $('#oxOraV').textContent=sh?sh.name:'Personalizzato';
- $('#oxBuono').textContent=['No','1','Doppio'][E.buono||0]+((E.buono||0)>1&&E.bp2ok?' ✓':'');if($('#eBp2W')){$('#eBp2W').hidden=(E.buono||0)<2;$('#eBp2').checked=!!E.bp2ok}$('#oxCt').textContent=E.cambio?'sì':E.ctAuto&&!E.ctOff?'sì · automatico':'';
+ $('#oxBuono').textContent=(+E.mp||0)>0?(E.mp>1?'2 mancati pasti':'Mancato pasto'):['No','1','Doppio'][E.buono||0]+((E.buono||0)>1&&E.bp2ok?' ✓':'');
+ if($('#eMp')){$$('#eMp button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(+E.mp||0)));const h=rangesH(E.ranges)+(+E.stra||0);$('#eMpH').textContent=h>=8?`Servizio di ${fmtH(h)}: spetta ${h>12?'fino a 2 pasti':'1 pasto'} (missione oltre 8 ore, 2 pasti oltre 12).`:'Spetta per missioni di almeno 8 ore (2 pasti oltre le 12).'}if($('#eBp2W')){$('#eBp2W').hidden=(E.buono||0)<2;$('#eBp2').checked=!!E.bp2ok}$('#oxCt').textContent=E.cambio?'sì':E.ctAuto&&!E.ctOff?'sì · automatico':'';
  const w=$('#eSPwarn');$('#eSPtot').classList.toggle('wn',!!(w&&w.innerHTML.trim()))}
 function syncModal(){
  const w=isWork(E);
@@ -2144,7 +2156,7 @@ function syncModal(){
   (pr&&pr!==E.ranges?`<s class="mut">${esc(pr)}</s>`:'')+
   (E.seRanges?`<span>(${esc(E.seRanges)} SE)</span>`:E.stra?`<span>+${fmtH(E.stra)} straord.</span>`:'')+(E.recRanges?`<span>(${esc(E.recRanges)} recupero)</span>`:'')+
   (ctOn?`<span class="b" style="--c:${C.ct}">C.T.</span>`:vr?'<span class="mut s">var. in programmazione</span>':'')+
-  (E.buono?`<span class="b" style="--c:${C.buono}">${E.buono>1?'Doppio buono':'Buono pasto'}</span>`:'')+
+  (E.buono?`<span class="b" style="--c:${C.buono}">${E.buono>1?'Doppio buono':'Buono pasto'}</span>`:'')+(+E.mp>0?`<span class="b" style="--c:${C.buono}">${E.mp>1?'2 mancati pasti':'Mancato pasto'}</span>`:'')+
   (isHol(E.date)?`<span class="b" style="--c:${C.al}">Festivo</span>`:'')+
   (trn?'<span class="mut s">Aggiornamento: niente buono né C.T.</span>':'')+
   (E.esterna?`<span class="b" style="--c:${C.ext}">Esterna</span>`:'')+
@@ -2388,7 +2400,8 @@ $('#sheet').addEventListener('click',async e=>{
  const ex=t.closest('[data-ext]');if(ex){E.esterna=!E.esterna;ex.classList.toggle('on');syncModal();return}
  const ps=t.closest('[data-perqset]');if(ps){$('#perqStart').value=ps.dataset.perqset;$$('#ePerq [data-perqset]').forEach(b=>b.classList.toggle('on',b===ps));perqApply();return}
  const fv=t.closest('#perqFdv [data-fv]');if(fv){$$('#perqFdv button').forEach(b=>b.classList.toggle('on',b===fv));if(fv.dataset.fv==='1')$('#perqExt').checked=true;perqApply();return}
- const pq=t.closest('[data-perq]');if(pq){if(pq.dataset.perq==='undo'&&PQ0){Object.assign(E,PQ0);const sh=shiftById(E.shiftId);if($('#eShift'))$('#eShift').value=E.shiftId||'';$$('[data-ext]').forEach(c=>c.classList.toggle('on',!!E.esterna));$$('[data-fdv]').forEach(c=>c.classList.toggle('on',!!E.fdv));rngAll();syncModal();dayChanged();toast('Orario previsto ripristinato')}perqAsk(false);return}
+ if(t.closest('[data-perqopen]'))return perqAsk(true,true);
+ const pq=t.closest('[data-perq]');if(pq){if(pq.dataset.perq==='undo'&&PQ0){const{_reopen,_se0,_stra0,...p0}=PQ0;Object.assign(E,p0);if(_reopen){E.seRanges=_se0;E.stra=_stra0}const sh=shiftById(E.shiftId);if($('#eShift'))$('#eShift').value=E.shiftId||'';$$('[data-ext]').forEach(c=>c.classList.toggle('on',!!E.esterna));$$('[data-fdv]').forEach(c=>c.classList.toggle('on',!!E.fdv));rngAll();syncModal();dayChanged();toast('Orario previsto ripristinato')}perqAsk(false);return}
  const pal=t.closest('[data-pal]');if(pal){E.calColor=pal.dataset.pal;$$('#ePal i').forEach(i=>i.classList.toggle('on',i===pal));return}
  if(t.closest('[data-calclr]')){E.calNote='';E.calColor='';$('#eCalNote').value='';$$('#ePal [data-pal]').forEach(x=>x.classList.toggle('on',x.dataset.pal===''));t.closest('[data-calclr]').hidden=true;dayChanged();toast('Etichetta rimossa');return}
  if(t.closest('#eActAdd'))return actAdd();
@@ -2416,9 +2429,10 @@ $('#sheet').addEventListener('click',async e=>{
    if(sh){E.shiftId=sh.id;E.ranges=sh.ranges}else E.ranges='';E.buonoMan=false;rngEd('ranges');$('#eShift').value=E.shiftId||''}
   syncModal();return}
  const cs=t.closest('#eCtSeg [data-ct]');if(cs){E.ctType=cs.dataset.ct;syncModal();return}
- if(t.closest('[data-bauto]')){e.preventDefault();E.buonoMan=false;syncModal();return}
+ if(t.closest('[data-bauto]')){e.preventDefault();E.buonoMan=false;E.mp=0;syncModal();return}
  const bu=t.closest('#eBuono button');
- if(bu){E.buono=+bu.dataset.v;E.buonoMan=true;syncModal();return}
+ if(bu){E.buono=+bu.dataset.v;E.buonoMan=true;if(E.buono)E.mp=0;syncModal();return}
+ const mpb=t.closest('#eMp button');if(mpb){E.mp=+mpb.dataset.v;if(E.mp){E.buono=0;E.buonoMan=true;if(!E.fdv){E.fdv=true;$$('[data-fdv]').forEach(c=>c.classList.add('on'));toast('🧾 Foglio di viaggio segnato')}}else{E.buonoMan=false}syncModal();return}
  const sp=t.closest('[data-s]');
  if(sp){const box=sp.closest('.stepper'),f=box.dataset.f,mx=+box.dataset.max;
   E[f]=Math.min(mx,Math.max(0,Math.round(((+E[f]||0)+0.5*sp.dataset.s)*2)/2));if(f==='rec')delete E.recRanges;box.querySelector('output').textContent=fmtH(E[f]);if(f==='rcConv')renderRC();syncModal();return}
@@ -2518,7 +2532,7 @@ function compute(){
   if(i.rec==='month'){const n=months.filter(([ms,me])=>(!i.from||i.from<=me)&&(!i.to||i.to>=ms)).length;return[i.name+' (mensile)',n+(n===1?' mese':' mesi')]}
   const v=W.map(d=>indVal(d,i)).filter(x=>x!==undefined&&x!==''&&x!==false);
   return[i.name+(i.rec==='day'?' (ricorrente)':''),i.type==='num'?num(v.reduce((t,x)=>t+(+x||0),0))+' tot. ('+v.length+' gg)':v.length+' gg']});
- const k={rc:W.reduce((t,d)=>t+rcH(d),0),rcf:D.filter(d=>d.status==='riposo_comp').length,sp:W.reduce((t,d)=>t+spH(d),0),gg:W.length,ore:W.reduce((t,d)=>t+rangesH(d.ranges),0),stra:sum('stra'),bp:sum('buono'),bp2:W.filter(d=>d.buono>1).length,bp2ok:W.filter(d=>d.buono>1&&d.bp2ok).length,
+ const k={rc:W.reduce((t,d)=>t+rcH(d),0),rcf:D.filter(d=>d.status==='riposo_comp').length,sp:W.reduce((t,d)=>t+spH(d),0),gg:W.length,ore:W.reduce((t,d)=>t+rangesH(d.ranges),0),stra:sum('stra'),bp:sum('buono'),bp2:W.filter(d=>d.buono>1).length,bp2ok:W.filter(d=>d.buono>1&&d.bp2ok).length,mp:W.reduce((t,d)=>t+(+d.mp||0),0),
   ext:W.filter(d=>d.esterna).length,ch:W.filter(isChange).length,fuori:W.filter(d=>!plannedShift(d.date)).length,fest:W.filter(d=>isHol(d.date)||parse(d.date).getDay()===0).length,not:W.reduce((t,d)=>t+nightH(d),0),fdv:W.filter(d=>d.fdv).length,req:W.filter(d=>d.stra>4&&!d.richiesta).length,nodesc:W.filter(d=>!d.note&&!(d.tags||[]).length&&d.date<=TODAY()).length};
  ind.unshift(['Ordine pubblico in sede',W.filter(d=>d.op==='sede').length+' gg'],['Ordine pubblico fuori sede',W.filter(d=>d.op==='fuori').length+' gg']);
  const abs=[['Congedo ordinario (CO)',cnt('co')+' gg'],['Congedo straordinario (CS)',cnt('cs')+' gg'],['Festività soppresse 937',cnt('f937')+' gg'],
@@ -2537,6 +2551,7 @@ const KPI=[
  {id:'gg',l:'Giorni di servizio',i:'🏢',c:PAL.peacock,v:k=>k.gg,f:d=>isWork(d),x:d=>d.ranges},
  {id:'bp',l:'Buoni pasto',i:'🍽',c:PAL.tangerine,v:k=>k.bp+(k.bp2?` <small>di cui ${k.bp2} ${k.bp2===1?'doppio':'doppi'}</small>`:''),f:d=>isWork(d)&&d.buono>0,x:d=>d.buono>1?'Doppio buono':'1 buono'},
  {id:'bp2',l:'Secondi buoni',i:'🎫',c:PAL.tangerine,v:k=>k.bp2+(k.bp2?` <small>${k.bp2ok===k.bp2?'tutti accreditati ✓':`${k.bp2-k.bp2ok} da controllare in busta paga`}</small>`:''),f:d=>isWork(d)&&d.buono>1,x:d=>d.bp2ok?'✓ Accreditato':'Non ancora controllato'},
+ {id:'mp',l:'Mancati pasti',i:'🥪',c:PAL.tangerine,v:k=>k.mp,f:d=>isWork(d)&&+d.mp>0,x:d=>d.mp>1?'2 pasti':'1 pasto'},
  {id:'stra',l:'Straordinario emergente',i:'⏱',c:PAL.banana,v:k=>fmtH(k.stra)+(k.rc?` <small>da pagare ${fmtH(Math.max(0,k.stra+k.sp-k.rc))} in tot.</small>`:''),f:d=>isWork(d)&&d.stra>0,x:d=>fmtH(d.stra)+(d.seRanges?' · '+d.seRanges:'')},
  {id:'rc',l:'Straord. → riposo comp.',i:'🛌',c:PAL.blueberry,v:k=>fmtH(k.rc)+(k.rcf?` <small>${k.rcf} gg fruiti</small>`:''),f:d=>rcH(d)>0||d.status==='riposo_comp',x:d=>d.status==='riposo_comp'?'Riposo compensativo fruito ('+fmtH(psindH(d.date)||6)+')':fmtH(rcH(d))+' convertite in riposo'},
  {id:'sp',l:'Straord. programmato',i:'📅',c:PAL.tangerine,v:k=>fmtH(k.sp),f:d=>isWork(d)&&spH(d)>0,x:d=>fmtH(spH(d))+' · '+spR(d)},
@@ -3010,7 +3025,8 @@ const QUAL=[['MAG2','Agente',105.25,145.51,1863.16],['MAG1','Agente scelto',108.
 const QBY=k=>QUAL.find(q=>q[0]===k)||QUAL[0];
 const STRC=[['0000-00',[.10717,.12124,.13986]],['2024-01',[.1143,.12941,.14926]],['2027-01',[.12133,.13729,.15838]]];
 const PV_ACC=.0915,PV_FIX=.11645;
-const PAYIMP=()=>({nott:4.3,fest:14,ext:6,opS:13,opF:18.2,pres:6.63,cambio:10});
+const PAYIMP=()=>({nott:4.3,fest:14,ext:6,opS:13,opF:18.2,pres:6.63,cambio:10,bp:7,mp:22.26,mpEs:1});
+const bpSoglia=y=>y>=2026?10:y>=2020?8:5.29;
 const PAYDEF=()=>({cfg:null,lag:2,ctr:'2027-03',ver:{},imp:PAYIMP(),ind:{}});
 const grp=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const eur=v=>{v=Math.round((+v||0)*100)/100;const s=v<0?'-':'',a=Math.abs(v).toFixed(2).split('.');return s+grp(a[0])+','+a[1]};
@@ -3045,6 +3061,8 @@ function payDay(d){
  if(d.op==='fuori')add('opf','Ordine pubblico fuori sede',1,P.opF,0);
  add('pres','Produttività collettiva (presenze)',1,P.pres,1,'fesi');
  if(isChange(d))add('cam','Cambio turno',1,P.cambio,1,'fesi');
+ if(+d.mp>0)add('mp','Mancato pasto (missione)',+d.mp,+P.mp||0,P.mpEs?0:1);
+ if((+d.buono||0)>1){const ex=Math.round(Math.max(0,2*(+P.bp||0)-bpSoglia(+d.date.slice(0,4)))*100)/100;if(ex>0)out.push({k:'bp2',l:'Secondo buono pasto (quota tassata)',q:1,u:ex,tax:1,dest:'busta',fr:1})}
  S.ind.forEach(i=>{if(i.rec==='month')return;const m=indPay(i);if(m.dest==='no'||!+m.eur)return;const v=indVal(d,i);if(v===undefined||v===''||v===false||v===0)return;
   add('i_'+i.id,i.name.replace(/\s*\(.*\)$/,''),i.type==='num'?(+v||0):1,+m.eur,m.tax?1:0,m.dest)});
  return out}
@@ -3053,9 +3071,9 @@ function payAgg(a,b,dest){const M=new Map(),strH=[0,0,0];
   if(dest==='busta'){const s=strSplit(d);s.forEach((v,i)=>strH[i]+=v)}});
  if(dest==='busta'){const ms=a.slice(0,7);S.ind.filter(i=>i.rec==='month').forEach(i=>{const m=indPay(i);if(m.dest!=='busta'||!+m.eur)return;
   if((!i.from||i.from<=b)&&(!i.to||i.to>=a))M.set('m_'+i.id,{k:'m_'+i.id,l:i.name.replace(/\s*\(.*\)$/,''),q:1,u:+m.eur,tot:+m.eur,tax:m.tax?1:0,dest})})}
- const L=[...M.values()].sort((x,y)=>y.tot-x.tot);return{L,lordo:L.reduce((t,x)=>t+x.tot,0),strH}}
+ const L=[...M.values()].sort((x,y)=>y.tot-x.tot);return{L,lordo:L.reduce((t,x)=>t+(x.fr?0:x.tot),0),strH}}
 const monthAcc=ym=>{const b=new Date(+ym.slice(0,4),+ym.slice(5),0);return payAgg(ym+'-01',iso(b),'busta')};
-const accNet=(L,a)=>L.reduce((t,x)=>t+(x.tax?x.tot*(1-PV_ACC)*(1-a):x.tot),0);
+const accNet=(L,a)=>L.reduce((t,x)=>t+(x.fr?-x.tot*a:x.tax?x.tot*(1-PV_ACC)*(1-a):x.tot),0);
 function payBase(){const c=S.pay.cfg,a=c.aliq/100,ac=(+c.acc||0)-(+c.opf||0);return (+c.netto||0)-(ac*(1-PV_ACC)*(1-a)+(+c.opf||0))+(+c.cong||0)+(+c.arrD||0)*(1-a)}
 const congOn=(m,c)=>c.cong>0&&c.congEnd&&(m<=c.congEnd||(c.congEnd.slice(5)==='11'&&m.slice(5)<='11'));
 function payBusta(m){const c=S.pay.cfg,a=c.aliq/100,Q=QBY(c.qual),R=[];let tot=0,tags=new Set(['stima']);
@@ -3135,7 +3153,7 @@ function payMainHtml(){const c=S.pay.cfg,mN=payNext(),m0=ymAdd(mN,PYOFF),B=[0,1,
   <div class="py-tot">${eur0(b.tot)} €</div>
   <div class="py-bar">${pos.map(r=>`<i style="width:${r.v/sum*100}%;background:${colr[r.cls]||'#888'}"></i>`).join('')}</div>
   <div class="py-det">${b.R.map(r=>`<div class="py-r"><span><i class="py-dot" style="background:${colr[r.cls]||'#888'}"></i>${esc(r.l)}${r.sub?`<small>${esc(r.sub)}</small>`:''}</span><b>${r.v<0?'−':''}${eur(Math.abs(r.v))}</b></div>`).join('')}
-  ${b.A.L.length?`<div class="py-sub">${b.A.L.map(x=>`<div class="py-r s2"><span>${esc(x.l)} · ${x.k.startsWith('st')||x.k==='not'?fmtH(x.q):Math.round(x.q*100)/100} × ${eur(x.u)}${x.tax?'':' <em>esente</em>'}</span><span>${eur(x.tot)}</span></div>`).join('')}</div>`:`<div class="mut s" style="margin-top:6px">Nessuna voce accessoria nel mese di riferimento.</div>`}
+  ${b.A.L.length?`<div class="py-sub">${b.A.L.map(x=>`<div class="py-r s2"><span>${esc(x.l)} · ${x.k.startsWith('st')||x.k==='not'?fmtH(x.q):Math.round(x.q*100)/100} × ${eur(x.u)}${x.fr?' <em style="color:var(--mut)">imponibili</em>':x.tax?'':' <em>esente</em>'}</span><span>${x.fr?'−'+eur(x.tot*S.pay.cfg.aliq/100):eur(x.tot)}</span></div>`).join('')}</div>`:`<div class="mut s" style="margin-top:6px">Nessuna voce accessoria nel mese di riferimento.</div>`}
   ${b.note?`<div class="py-note">ⓘ ${esc(b.note)}</div>`:''}
   ${b.ver?`<div class="py-note ${Math.abs(b.ver.net-b.tot)<1?'ok':''}">Accreditati ${eur(b.ver.net)} € · differenza ${b.ver.net-b.tot>=0?'+':'−'}${eur(Math.abs(b.ver.net-b.tot))} €</div>`:''}</div></div>`};
  const y=new Date().getFullYear(),F=payAgg(y+'-01-01',y+'-12-31','fesi'),a=c.aliq/100;
@@ -3200,13 +3218,13 @@ function payImpHtml(){const P=S.pay.imp,c=S.pay.cfg,rt=strRates(TODAY().slice(0,
  <div class="card"><h4>Straordinario · ${esc(QBY(c?.qual)[1])}</h4>
  <div class="py-r"><span>Feriale</span><b>${eur(rt[0])} €/h</b></div><div class="py-r"><span>Notturno o festivo</span><b>${eur(rt[1])} €/h</b></div><div class="py-r"><span>Notturno e festivo</span><b>${eur(rt[2])} €/h</b></div>
  <div class="mut s" style="margin-top:6px">Calcolate dal parametro della qualifica (DPR 53/2025). Dal 2027 previste: ${rt27.map(eur).join(' · ')} €/h.</div></div>
- <div class="card"><h4>Indennità in busta</h4>${n('nott','Servizio notturno','€ per ora tra le 22 e le 6')}${n('fest','Servizio festivo','€ per domenica o festivo lavorato')}${n('ext','Servizi esterni','€ per turno')}${n('opS','O.P. in sede','€ per turno · tassata')}${n('opF','O.P. fuori sede','€ per turno · esente (26,00 con pernotto)')}</div>
+ <div class="card"><h4>Indennità in busta</h4>${n('nott','Servizio notturno','€ per ora tra le 22 e le 6')}${n('fest','Servizio festivo','€ per domenica o festivo lavorato')}${n('ext','Servizi esterni','€ per turno')}${n('opS','O.P. in sede','€ per turno · tassata')}${n('opF','O.P. fuori sede','€ per turno · esente (26,00 con pernotto)')}${n('mp','Mancato pasto','€ per pasto (missione ≥ 8 ore; 2 pasti oltre 12)')}<label class="py-f in"><span><b>Mancato pasto esente</b><small>sì se la missione è fuori dal comune della sede</small></span><label class="swt"><input type="checkbox" data-pyc="mpEs" ${P.mpEs?'checked':''}><i></i></label></label>${n('bp','Valore buono pasto','€ · nei giorni con doppio buono la parte oltre la soglia esente (10 € dal 2026) è tassata')}</div>
  <div class="card"><h4>FESI (pagato a luglio dell'anno dopo)</h4>${n('pres','Produttività collettiva','€ per giorno di presenza')}${n('cambio','Cambio turno','€ per cambio')}</div>
  <div class="card"><h4>Le tue indennità</h4>${S.ind.length?S.ind.map(i=>{const m=indPay(i);return `<div class="py-ind" data-pyind="${i.id}"><b>${esc(i.name)}</b><div class="row"><input inputmode="decimal" data-k="eur" value="${dec2(m.eur)}" style="width:84px"><select data-k="dest"><option value="busta" ${m.dest==='busta'?'selected':''}>in busta</option><option value="fesi" ${m.dest==='fesi'?'selected':''}>nel FESI</option><option value="no" ${m.dest==='no'?'selected':''}>non pagata</option></select><label class="swt"><input type="checkbox" data-k="tax" ${m.tax?'':'checked'}><i></i><span>esente</span></label></div><small class="mut">${i.rec==='month'?'€ al mese':i.type==='num'?'€ per unità inserita':'€ per giorno'}</small></div>`}).join(''):'<div class="mut s">Nessuna indennità configurata.</div>'}</div>
  <div class="card"><h4>Tempi</h4><label class="py-f in"><span><b>Ritardo accessorio</b><small>mesi tra lavoro e pagamento</small></span><input inputmode="numeric" data-pyx="lag" value="${S.pay.lag}"></label>
  <label class="py-f in"><span><b>Contratto 2025-27</b><small>busta prevista per aumenti e arretrati</small></span><input type="month" data-pyx="ctr" value="${S.pay.ctr}"></label></div>
  <div class="row" style="justify-content:space-between;margin:4px 0 12px"><button data-pyreset>Ripristina valori</button><span class="row"><button data-pv="main">Annulla</button><button class="pri" data-pyimpsave>Salva</button></span></div>`}
-async function payImpSave(){$$('[data-pyi]').forEach(e=>S.pay.imp[e.dataset.pyi]=pyNum(e.value));
+async function payImpSave(){$$('[data-pyi]').forEach(e=>S.pay.imp[e.dataset.pyi]=pyNum(e.value));$$('[data-pyc]').forEach(e=>S.pay.imp[e.dataset.pyc]=e.checked?1:0);
  $$('[data-pyind]').forEach(r=>{S.pay.ind[r.dataset.pyind]={eur:pyNum(r.querySelector('[data-k=eur]').value),dest:r.querySelector('[data-k=dest]').value,tax:r.querySelector('[data-k=tax]').checked?0:1}});
  const lg=Math.round(pyNum($('[data-pyx=lag]').value));S.pay.lag=lg>=0&&lg<=6?lg:2;S.pay.ctr=$('[data-pyx=ctr]').value||'2027-03';
  await paySave();PV='main';renderPay();renderSide(cur.getFullYear());toast('Importi salvati')}
