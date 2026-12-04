@@ -1688,7 +1688,7 @@ function qsOpen(ds,a,b,type='nota',edit=null){
   <div id="qExtra" style="margin-top:10px"></div>`;
  document.body.classList.add('qsopen'); $('#qsheet').classList.add('open'); qsDraw(); qsExtra();
  {const g=$('#dvGrid');if(g){const y=a/60*HP();if(y<g.scrollTop+10||y>g.scrollTop+g.clientHeight-300)g.scrollTop=Math.max(0,y-60)}}
- if(!mqMob.matches||type==='nota')setTimeout(()=>$('#qTitle').focus(),120);
+ if(!mqMob.matches)setTimeout(()=>$('#qTitle')?.focus(),120);
 }
 function qsExtra(){const t=QS.type,box=$('#qExtra');
  $('#qTitle').placeholder=t==='nota'?'Aggiungi titolo':t==='act'?'Descrizione (RGNR, nominativo, reperto…)':t==='se'?'Motivo (facoltativo)':'Nota (facoltativa)';
