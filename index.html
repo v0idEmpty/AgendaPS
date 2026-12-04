@@ -2180,29 +2180,31 @@ function swRender(){
  <div class="sect"><span>2 · Schema settimanale</span></div>
  <p class="mut">Tocca un giorno per cambiare turno (${SW.shifts.map(s=>esc(s.short||s.name)).join(' → ')} → Riposo).</p>
  <div class="row" style="margin-top:12px;align-items:flex-end">
-  <label class="grow"><span class="mut s">Da quando vale questo schema</span><input type="date" id="swFrom" value="${SW.from}"></label>
-  <label class="tgl"><input type="checkbox" id="swAlt" ${SW.alt?'checked':''}> Settimane alternate A/B</label></div>
- <div class="row" style="margin-top:6px;gap:6px"><span class="mut s">Rapido:</span><button class="chip" data-swq="today">Oggi</button><button class="chip" data-swq="mon">Lunedì di questa settimana</button><button class="chip" data-swq="jan">1° gennaio ${new Date().getFullYear()}</button><button class="chip" data-swq="jan1">1° gennaio ${new Date().getFullYear()+1}</button></div>
- <p class="mut s" style="margin-top:6px">Vale dal <b>${parse(SW.from).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>${parse(SW.from).getDay()!==1?' (a metà settimana: i giorni prima restano come sono)':''}. Le settimane si contano sempre da lunedì a domenica.</p>
+  <label class="grow"><span class="mut s">Dal</span><input type="date" id="swFrom" value="${SW.from}"></label>
+  <label class="grow"><span class="mut s">Al <em style="font-style:normal">(facoltativo)</em></span><input type="date" id="swTo" value="${SW.to||''}" min="${SW.from}"></label></div>
+ <div class="row" style="margin-top:8px"><label class="tgl"><input type="checkbox" id="swAlt" ${SW.alt?'checked':''}> Settimane alternate A/B</label></div>
+ <div class="row" style="margin-top:6px;gap:6px"><span class="mut s">Rapido:</span><button class="chip" data-swq="today">Oggi</button><button class="chip" data-swq="mon">Lunedì di questa settimana</button><button class="chip" data-swq="jan">1° gennaio ${new Date().getFullYear()}</button><button class="chip" data-swq="jan1">1° gennaio ${new Date().getFullYear()+1}</button><button class="chip" data-swq="month">Solo un mese</button>${SW.to?'<button class="chip" data-swq="noto">Senza fine</button>':''}</div>
+ <p class="mut s" style="margin-top:6px">Vale dal <b>${parse(SW.from).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>${SW.to?` al <b>${parse(SW.to).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>; dal giorno dopo tornano i turni di prima`:''}${parse(SW.from).getDay()!==1?' (a metà settimana: i giorni prima restano come sono)':''}. Le settimane si contano sempre da lunedì a domenica.</p>
  <style>.swg{display:grid;grid-template-columns:92px repeat(7,1fr);gap:4px;margin-top:14px;align-items:center}.swg .h{font-size:11px;color:var(--mut);text-align:center;font-weight:500}.swc{padding:10px 2px;border-radius:8px;font-size:12px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swg .wl{font-size:12px;color:var(--tx2);font-weight:500;line-height:1.2}@media(max-width:600px){.swg{grid-template-columns:62px repeat(7,1fr)}.swc{font-size:10px;padding:9px 0}}</style>
  <div class="swg"><span></span>${DOW.map(d=>`<span class="h">${d}</span>`).join('')}
  ${rows.map(w=>`<span class="wl">${SW.alt?(w?'Sett. B':'Sett. A'):'Ogni sett.'}<br><span class="mut s">${wk(w)}</span></span>${DOW.map((_,i)=>cell(w,i)).join('')}`).join('')}</div>
  ${SW.alt?`<div class="row" style="margin-top:12px"><span class="mut s grow">La settimana che contiene la data scelta (${wk(0)}) è la <b>A</b>. Se per te è una settimana B:</span><button id="swSwap">⇄ Inverti A e B</button></div>`:''}
  <p class="mut s" style="margin-top:12px">${SW.alt?'Dopo la settimana B si ricomincia con la A, e così via.':'Lo stesso schema ogni settimana.'} I giorni già registrati a mano non vengono toccati; quelli passati compilati in automatico vengono ricalcolati.</p>
- ${(()=>{const n=[...DAYS.values()].filter(d=>!d.auto&&d.date>=SW.from).length;return n?`<label class="tgl" style="margin-top:10px"><input type="checkbox" id="swOver" ${SW.over?'checked':''}> <span><b>Sovrascrivi i ${n} giorni già salvati</b> da questa data (consigliato): il turno segue il nuovo schema, note e attività restano. Gli orari scritti a mano (es. perquisizioni) non vengono toccati.</span></label>`:''})()}
+ ${(()=>{const n=[...DAYS.values()].filter(d=>!d.auto&&d.date>=SW.from&&(!SW.to||d.date<=SW.to)).length;return n?`<label class="tgl" style="margin-top:10px"><input type="checkbox" id="swOver" ${SW.over?'checked':''}> <span><b>Sovrascrivi i ${n} giorni già salvati</b> da questa data (consigliato): il turno segue il nuovo schema, note e attività restano. Gli orari scritti a mano (es. perquisizioni) non vengono toccati.</span></label>`:''})()}
  <div class="foot"><span class="grow"></span><button data-x>${SW.onb?'Salta':'Annulla'}</button><button class="pri" data-swsave>${SW.onb?'Avanti →':'Applica'}</button></div>`;
 }
 async function swSave(){
  S.shifts=SW.shifts.filter(s=>s.name.trim()).map(s=>({...s,short:s.short&&s.short!==s.name?s.short:s.name.trim(),ranges:s.ranges.trim()}));
- const from=SW.from, rot=(SW.alt?SW.grid:[SW.grid[0]]).map(r=>r.map(x=>x||null));
- const later=S.plans.filter(p=>p.from>from);
- if(later.length&&!await ask(`Esistono ${later.length} pianificazioni successive (dal ${later.map(p=>itD(p.from)).join(', ')}): verranno sostituite. Continuare?`))return;
- S.plans=S.plans.filter(p=>p.from<from); S.plans.push({id:uid(),from,anchor:iso(monday(parse(from))),weeks:rot.length,rotation:rot});
+ const from=SW.from, to=SW.to&&SW.to>=from?SW.to:'', rot=(SW.alt?SW.grid:[SW.grid[0]]).map(r=>r.map(x=>x||null));
+ const inR=ds=>ds>=from&&(!to||ds<=to), later=S.plans.filter(p=>p.from>from&&(!to||p.from<=to));
+ if(later.length&&!await ask(`Esistono ${later.length} pianificazioni successive (dal ${later.map(p=>itD(p.from)).join(', ')})${to?' dentro il periodo':''}: verranno sostituite. Continuare?`))return;
+ let resume=null,nx='';if(to){const d=parse(to);d.setDate(d.getDate()+1);nx=iso(d);const r=planFor(nx);if(r&&!S.plans.some(p=>p.from===nx))resume={...structuredClone(r),id:uid(),from:nx}}
+ S.plans=S.plans.filter(p=>p.from<from||(to&&p.from>to)); S.plans.push({id:uid(),from,anchor:iso(monday(parse(from))),weeks:rot.length,rotation:rot});if(resume)S.plans.push(resume);
  if(from<S.since)S.since=from;
  await DB.setMeta('settings',S);
- const oldSh=structuredClone(T.shifts||S.shifts), keys=[...DAYS.values()].filter(d=>d.auto&&d.date>=from).map(d=>d.date);
+ const oldSh=structuredClone(T.shifts||S.shifts), keys=[...DAYS.values()].filter(d=>d.auto&&inR(d.date)).map(d=>d.date);
  if(SW.over){const upd=[];
-  [...DAYS.values()].filter(d=>!d.auto&&d.date>=from).forEach(d=>{
+  [...DAYS.values()].filter(d=>!d.auto&&inR(d.date)).forEach(d=>{
    const plain=!d.note&&!(d.tags||[]).length&&!(d.acts||[]).length&&!(d.trn||[]).length&&!d.calNote&&!d.stra&&!d.pb&&!d.sind&&!d.rec&&!d.esterna&&!d.fdv&&!Object.values(d.ind||{}).some(Boolean);
    const followed=isWork(d)&&!!d.ranges&&[...oldSh,...S.shifts].some(x=>x.ranges===d.ranges);
    if(plain&&(isWork(d)?followed:['riposo','festivo'].includes(d.status)))keys.push(d.date);
@@ -2210,7 +2212,7 @@ async function swSave(){
   if(upd.length){await DB.putMany(upd);upd.forEach(d=>DAYS.set(d.date,d))}}
  if(keys.length){await DB.delMany(keys);keys.forEach(k=>DAYS.delete(k))}
  await freezePast(); T=structuredClone(S);
- $('#modal').classList.remove('open','drawer'); refresh(); if(SW.onb)return openSecurity(true); toast('Turni aggiornati');
+ $('#modal').classList.remove('open','drawer'); refresh(); if(SW.onb)return openSecurity(true); toast(to?`Turni aggiornati dal ${itD(from)} al ${itD(to)}`:'Turni aggiornati');
 }
 $('#btnShifts').onclick=openShifts;
 $('#setShiftsEasy').onclick=openShifts;
@@ -2347,7 +2349,7 @@ $('#sheet').addEventListener('click',async e=>{
  if(MODE==='welcome'){if(t.closest('[data-wok]'))welcomeSave();return}
  if(MODE==='bulk'){if(t.closest('[data-bkok]'))return bulkApply(false);if(t.closest('[data-bkdel]'))return bulkApply(true);return}
  if(MODE==='shifts'){
-  const q=t.closest('[data-swq]');if(q){const y=new Date().getFullYear(),k=q.dataset.swq;SW.from=k==='today'?TODAY():k==='mon'?iso(monday(new Date())):k==='jan'?`${y}-01-01`:`${y+1}-01-01`;swRender();return}
+  const q=t.closest('[data-swq]');if(q){const y=new Date().getFullYear(),k=q.dataset.swq;if(k==='noto'){SW.to='';swRender();return}if(k==='month'){const d=parse(SW.from);SW.from=iso(new Date(d.getFullYear(),d.getMonth(),1));SW.to=iso(new Date(d.getFullYear(),d.getMonth()+1,0));swRender();return}SW.from=k==='today'?TODAY():k==='mon'?iso(monday(new Date())):k==='jan'?`${y}-01-01`:`${y+1}-01-01`;swRender();return}
   if(t.closest('#swAddSh')){e.preventDefault();const cols=['lavender','banana','flamingo','basil','grape'];SW.shifts.push({id:uid(),name:'',ranges:'',buono:false,short:'',color:cols[SW.shifts.length%cols.length]});swRender();return}
   const c=t.closest('.swc');if(c){const w=+c.dataset.w,i=+c.dataset.i,ids=[...SW.shifts.filter(s=>s.name.trim()).map(s=>s.id),''],k=ids.indexOf(SW.grid[w][i]);SW.grid[w][i]=ids[(k+1)%ids.length];swRender();return}
   if(t.closest('#swSwap')){SW.grid=[SW.grid[1],SW.grid[0]];swRender();return}
@@ -2428,7 +2430,7 @@ $('#sheet').addEventListener('change',e=>{
  if(MODE==='bulk')return bulkPrev();
  if(MODE==='shifts'){const sh=e.target.dataset?.sh;if(sh!=null){const x=SW.shifts[+sh];x[e.target.dataset.k]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(e.target.dataset.k==='name')x.short=e.target.value.trim();swRender();return}
  if(e.target.id==='swOver'){SW.over=e.target.checked;return}
- if(e.target.id==='swFrom'&&e.target.value){SW.from=e.target.value}if(e.target.id==='swAlt'){SW.alt=e.target.checked;if(!SW.alt)SW.grid=[SW.grid[0],SW.grid[0].slice()]}swRender();return}
+ if(e.target.id==='swFrom'&&e.target.value){SW.from=e.target.value;if(SW.to&&SW.to<SW.from)SW.to=''}if(e.target.id==='swTo'){SW.to=e.target.value&&e.target.value>=SW.from?e.target.value:''}if(e.target.id==='swAlt'){SW.alt=e.target.checked;if(!SW.alt)SW.grid=[SW.grid[0],SW.grid[0].slice()]}swRender();return}
  if(MODE!=='day')return;
  if(['perqPause','perqExt','perqStart'].includes(e.target.id)){if(e.target.id==='perqStart')$$('#ePerq [data-perqset]').forEach(b=>b.classList.toggle('on',b.dataset.perqset===e.target.value));return perqApply()}
  if(e.target.id==='eAbsTo'){E._to=e.target.value;return absInfo()}
