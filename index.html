@@ -443,7 +443,7 @@ body.qsopen #dvGrid{padding-bottom:260px}
  #v-set .sethome span{flex:1;min-width:0;display:flex;flex-direction:column}#v-set .sethome b{font-weight:500;font-size:14.5px;color:var(--tx2)}#v-set .sethome small{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#v-set .sethome em{font-style:normal;color:var(--mut);font-size:20px}
  #v-set #setTabs{display:none}
  #v-set:not(.insec) [data-vp],#v-set:not(.insec) #saveBar{display:none!important}
- #v-set.insec .sethome{display:none}
+ #v-set.insec .sethome,#v-set.insec .setq{display:none}
  #v-set.insec .setback{display:block;border:0;background:none;color:var(--acc);font-size:15px;font-weight:500;padding:4px 2px 12px}
 }
 .vmenu{position:fixed;top:54px;right:52px;z-index:60;background:var(--surf);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:4px;display:flex;flex-direction:column;min-width:160px}.vmenu[hidden]{display:none}
@@ -558,6 +558,11 @@ button.wide{width:100%;border-radius:10px}
 .py-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.py-nav button{font-size:12.5px;padding:6px 12px;border-radius:16px}.py-nav span{font-size:12px;color:var(--mut)}.py-nav a{color:var(--acc)}.py-jump{cursor:pointer}
 button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #v-set.insec .about{display:none}
+.setq{margin-bottom:10px}.setq input{width:100%;height:44px;border-radius:22px;padding:0 16px;font-size:14.5px}
+#setQR:empty{display:none}#setQR{margin-top:6px;background:var(--surf);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#setQR button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:9px 14px}#setQR button:last-child{border-bottom:0}
+#setQR b{display:block;font-size:14px;font-weight:500;color:var(--tx2)}#setQR small{font-size:12px;color:var(--mut)}#setQR mark{background:color-mix(in srgb,var(--acc) 30%,transparent);color:inherit;border-radius:3px}#setQR .none{padding:12px 14px;font-size:13px;color:var(--mut)}
+.qflash{animation:qfl 1.6s ease}@keyframes qfl{0%,40%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 0 0 0 transparent}}
 .about{max-width:460px;margin:8px auto 16px;padding:12px 14px;border:1px solid var(--line);border-radius:18px;background:var(--surf)}
 .aboutH{display:flex;align-items:center;gap:10px}.aboutH img{border-radius:10px;flex:none;width:36px;height:36px}.aboutH b{display:block;font-size:16px;font-weight:600;color:var(--tx2)}.aboutH span{display:block;font-size:12px;color:var(--mut);margin-top:1px}
 .about p{font-size:12px;line-height:1.4;color:var(--mut);margin:8px 0 10px}
@@ -791,10 +796,11 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 <!-- IMPOSTAZIONI -->
 <section class="view" id="v-set"><div class="setwrap">
+  <div class="setq"><input id="setQ" type="search" placeholder="🔍 Cerca un'impostazione (es. buono pasto, CO, backup)" autocomplete="off"><div id="setQR"></div></div>
   <div id="setHome" class="sethome">
    <button data-sec="pro"><i>👤</i><span><b>Profilo</b><small>Nome, intestazione report, festività</small></span><em>›</em></button>
    <button data-sec="tur"><i>🔁</i><span><b>Turni e regole</b><small>Orari, schema settimanale, calcoli automatici</small></span><em>›</em></button>
-   <button data-sec="spe"><i>📊</i><span><b>Spettanze e aggiornamenti</b><small>CO, CS, permessi, giornate di addestramento</small></span><em>›</em></button>
+   <button data-sec="spe"><i>📊</i><span><b>Spettanze e aggiornamenti</b><small>CO, CS, permessi, buoni pasto, aggiornamenti</small></span><em>›</em></button>
    <button data-sec="att"><i>📌</i><span><b>Attività</b><small>Cosa hai fatto e atti da registrare</small></span><em>›</em></button>
    <button data-sec="ind"><i>💶</i><span><b>Indennità</b><small>Manuali, automatiche, mensili</small></span><em>›</em></button>
    <button data-gopay><i>🧾</i><span><b>Buste paga</b><small>Dati del cedolino, importi e tariffe</small></span><em>›</em></button>
@@ -839,7 +845,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     <p class="mut">C.O., C.S. e 937 ci sono sempre. Attiva solo quelli che ti servono: gli altri spariscono dalle assenze e dai contatori.</p>
     <div class="absonl" id="absOnList"></div>
   </div>
-  <div class="card" data-vp="tur">
+  <div class="card" data-vp="spe">
     <h4>Pasti in servizio</h4>
     <div class="seg" id="mealSeg" style="display:flex;margin-top:6px"><button type="button" data-meal="buono" style="flex:1">🍽 Buono pasto</button><button type="button" data-meal="mensa" style="flex:1">🍲 Mensa di servizio</button></div>
     <p class="mut s" style="margin-top:8px">Il buono pasto spetta solo dove la mensa obbligatoria di servizio non c'è o non è raggiungibile (sedi senza mensa, distanza, sedi disagiate). Con la mensa l'app non segna più il buono in automatico: puoi sempre metterlo a mano nei giorni in cui ti è stato dato.</p>
@@ -2822,6 +2828,25 @@ $('#qCsv').onclick=()=>{const r=qResults();if(!r.length)return toast('Nessun ris
 const palOpts=v=>Object.keys(PAL).map(k=>`<option value="${k}" ${v===k?'selected':''}>● ${PALN[k]}</option>`).join('');
 function sortPlans(){T.plans.sort((a,b)=>a.from.localeCompare(b.from))}
 const swPick=c=>`<div class="swp"><input type="hidden" data-k="color" value="${c}">${Object.keys(PAL).map(k=>`<i data-sw="${k}" class="${k===c?'on':''}" style="--c:${PAL[k]}" title="${PALN[k]}"></i>`).join('')}</div>`;
+const qn=t=>(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+const SECN={pro:'Profilo',tur:'Turni e regole',spe:'Spettanze e aggiornamenti',att:'Attività',ind:'Indennità',dat:'Dati e backup'};
+const SQX=[['buste paga cedolino netto stipendio importi tariffe straordinario fesi','Buste paga','Importi, tariffe, dati del cedolino','pay'],['ferie intelligenti ponti vacanze','Ferie intelligenti','Proposte di ponti e vacanze','fer']];
+function setSearch(q){const box=$('#setQR');const n=qn(q);if(n.length<2){box.innerHTML='';return}const ws=n.split(' '),res=[];
+ $$('#v-set .card[data-vp]').forEach(c=>{const h=c.querySelector('h4');if(!h)return;const sec=c.dataset.vp,title=h.textContent.trim();
+  const els=[h,...c.querySelectorAll('label,summary,.seg button,.swt span,p.mut b')];let best=null;
+  els.forEach(el=>{const tx=(el.querySelector?.('span.mut,b')?.textContent||el.textContent||'').trim().slice(0,90);if(!tx)return;const nt=' '+qn(tx+' '+(el===h?'':title)).replace(/[^a-z0-9 ]/g,' ');const ok=ws.every(w=>nt.includes(' '+w));if(!ok)return;const ct=qn(tx).replace(/[^a-z0-9 ]/g,'').trim();const sc=(el===h?2:1)+(ct===n?4:ct.startsWith(n)?2:0);if(!best||sc>best.sc)best={sc,el,tx}});
+  if(!best){const all=' '+qn(c.textContent).replace(/[^a-z0-9 ]/g,' ');if(ws.every(w=>all.includes(' '+w)))best={sc:0,el:h,tx:title}}
+  if(best)res.push({...best,sec,title,c})});
+ SQX.forEach(([k,t,d,v])=>{if(ws.every(w=>qn(k+' '+t).includes(w)))res.push({sc:2,ext:v,title:t,tx:d})});
+ res.sort((a,b)=>b.sc-a.sc);SQ=res.slice(0,8);
+ const hl=t=>{let x=esc(t);ws.forEach(w=>{if(w.length>1)x=x.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>')});return x};
+ box.innerHTML=SQ.length?SQ.map((r,i)=>`<button data-sq="${i}"><b>${hl(r.el&&r.el!==r.c.querySelector('h4')?r.tx:r.title)}</b><small>${r.ext?esc(r.tx):esc(SECN[r.sec]||'')+(r.el&&r.el!==r.c.querySelector('h4')?' › '+esc(r.title):'')}</small></button>`).join(''):'<div class="none">Nessuna impostazione trovata</div>'}
+let SQ=[];
+$('#setQ').addEventListener('input',e=>setSearch(e.target.value));
+$('#setQR').addEventListener('click',e=>{const b=e.target.closest('[data-sq]');if(!b)return;const r=SQ[+b.dataset.sq];if(!r)return;$('#setQ').value='';$('#setQR').innerHTML='';
+ if(r.ext==='pay'){PV=S.pay.cfg?'imp':'intro';PYFROM=S.pay.cfg?'set':null;return go('pay')}if(r.ext==='fer'){FER.list=null;return go('fer')}
+ const t=$(`#setTabs [data-vt="${r.sec}"]`);t&&t.click();$('#v-set').classList.add('insec');$('#setBack').textContent='‹ '+(SECN[r.sec]||'Impostazioni');
+ setTimeout(()=>{const el=r.el&&r.el.offsetParent?r.el:r.c;el.scrollIntoView?.({block:'center',behavior:'smooth'});r.c.classList.remove('qflash');void r.c.offsetWidth;r.c.classList.add('qflash');const d=r.el?.closest?.('details');if(d)d.open=true},60)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b){const t=$(`#setTabs [data-vt="${b.dataset.sec}"]`);t&&t.click();$('#v-set').classList.add('insec');$('#setBack').textContent='‹ '+b.querySelector('b').textContent;scrollTo(0,0)}
  if(e.target.closest('#setBack')){$('#v-set').classList.remove('insec');scrollTo(0,0)}});
 const trgRows=(v,max)=>{const r=parseR(v||'');return r.map(([a,b],i)=>`<div class="rgrow"><span class="rgl">${max===1?'Orario':i?'Rientro':'Turno'}</span><input type="time" value="${fmtT(a)}"><span class="mut">→</span><input type="time" value="${fmtT(b)}"><span class="rgh">${fmtH((b-a)/60)}</span>${max===1?'':`<button type="button" class="ico" data-trgdel="${i}" title="Rimuovi">✕</button>`}</div>`).join('')+(max&&r.length>=max?'':`<button type="button" class="rgadd" data-trgadd>＋ ${r.length?'Aggiungi rientro':'Aggiungi orario'}</button>`)};
@@ -3464,7 +3489,7 @@ async function payVerifyMan(){const m0=payNext(),def=ymAdd(m0,-1);
  const d=net-b.tot;renderPay();renderSide(cur.getFullYear());
  await ask.info(`${ymLbl(m)} verificato\nStimati ${eur(b.tot)} € · accreditati ${eur(net)} € · differenza ${d>=0?'+':'−'}${eur(Math.abs(d))} €.${Math.abs(d)>20?'\nSe la differenza resta alta anche nei prossimi mesi, aggiorna i dati del cedolino.':''}`)}
 /* ===== Ferie intelligenti ===== */
-let FER={per:'anno',max:6,f:'',t:'',edit:-1,use937:{},list:null,flt:'all',ord:'date',shown:[]};
+let FER={per:'anno',max:6,f:'',t:'',edit:-1,use937:{},list:null,flt:'all',ord:'date',shown:[],home:0,gain:0};
 const ferDay=ds=>{const d=DAYS.get(ds);if(d&&!d.auto)return isWork(d)?(ds<=TODAY()?'lock':'work'):ABS.includes(d.status)?'abs':'free';return plannedShift(ds)?(ds<=TODAY()?'lock':'work'):'free'};
 const ferAdd=(ds,n)=>{const d=parse(ds);d.setDate(d.getDate()+n);return iso(d)};
 function ferWin(){const t=TODAY(),y=+t.slice(0,4),m=+t.slice(5,7),tm=ferAdd(t,1),mx=(a,b)=>a>b?a:b;
@@ -3498,7 +3523,7 @@ function ferStrip(x,ed){const from=ferAdd(x.a,-2),to=ferAdd(x.b,2),cs=new Set(x.
  return out.join('')}
 function ferCard(x,i){const ed=FER.edit===i,y0=+x.a.slice(0,4),f9=f937Left(y0),u9=Math.min(FER.use937[i]||0,f9,x.cost.length),L=coLedger(new Map(x.cost.slice(u9).map(ds=>[ds,{...blank(ds,'co')}]))),okCo=L.over.length<=coLedger().over.length;
  const dl=d=>parse(d).toLocaleDateString('it-IT',{day:'numeric',month:'short'}),inc=md=>{for(let d=x.a;d<=x.b;d=ferAdd(d,1))if(d.slice(5)===md)return 1},ico=inc('12-25')||inc('01-01')?'🎄':x.cost.length<=2?'🌉':inc('08-15')?'☀️':'🏖️';
- return `<div class="ferC ${ed?'ed':''}" data-feri="${i}"><div class="ferH"><span class="fi">${ico}</span><div class="grow"><b>${dl(x.a)} → ${dl(x.b)}</b><small>Usi <b class="u">${x.cost.length} ${u9?`(${u9} di 937)`:'CO'}</b> e stai a casa <b class="u">${x.len} giorni</b></small></div><span class="fr" title="giorni liberi in più rispetto ai giorni di congedo usati">+${x.len-x.cost.length}<small>${x.len-x.cost.length===1?'giorno gratis':'giorni gratis'}</small></span></div>
+ return `<div class="ferC ${ed?'ed':''}" data-feri="${i}"><div class="ferH"><span class="fi">${ico}</span><div class="grow"><b>${dl(x.a)} → ${dl(x.b)}</b><small>Usi <b class="u">${x.cost.length} ${u9?`(${u9} di 937)`:'CO'}</b> e stai a casa <b class="u">${x.len} giorni</b></small></div><span class="fr" title="giorni a casa senza spendere congedo (riposi e festivi)">+${x.len-x.cost.length}<small>${x.len-x.cost.length===1?'giorno guadagnato':'giorni guadagnati'}</small></span></div>
  <div class="ferS">${ferStrip(x,ed)}</div>
  ${!okCo?'<div class="ferW">⚠ CO non sufficienti per questo periodo</div>':''}
  ${ed?`<div class="mut s" style="margin:6px 0">Tocca un giorno di turno per aggiungerlo o toglierlo. ${f9?`<label style="display:inline-flex;align-items:center;gap:6px;margin-left:4px">Usa 937 <select data-fer937="${i}" style="width:auto">${Array.from({length:Math.min(f9,x.cost.length)+1},(_,k)=>`<option value="${k}" ${k===u9?'selected':''}>${k}</option>`).join('')}</select></label>`:''}</div>`:''}
@@ -3522,16 +3547,18 @@ function renderFer(){const w=$('#ferWrap');if(!w)return;if(mqMob?.matches)$('#mT
  #v-fer .fr{min-width:62px}#v-fer .ferA{display:flex;gap:8px}#v-fer .ferA button{flex:1;height:38px;border-radius:19px;font-size:13.5px}
  #v-fer .ferW{font-size:12.5px;color:var(--warn);margin-bottom:6px}#v-fer .ferLeg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin:4px 0 10px}#v-fer .ferLeg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
  </style>
- <div class="ferTop"><div><small>CO disponibili</small><b>${C.tot}</b>${C.exp?`<em>${C.exp.left} del ${C.exp.y} entro ${itD(C.exp.exp)}</em>`:''}</div><div><small>Festività 937</small><b>${f9}</b><em style="color:var(--mut)">entro il 31/12</em></div><div><small>Proposte</small><b>${FER.list.length}</b><em style="color:var(--mut)">${esc(lbl)}</em></div></div>
+ <div class="ferTop"><div><small>CO disponibili</small><b>${C.tot}</b>${C.exp?`<em>${C.exp.left} del ${C.exp.y} entro ${itD(C.exp.exp)}</em>`:''}</div><div><small>Festività 937</small><b>${f9}</b><em style="color:var(--mut)">entro il 31/12</em></div><div><small>Proposte</small><b>${FER.list.filter(x=>x.len>=FER.home&&x.len-x.cost.length>=FER.gain&&(FER.flt==='all'||(FER.flt==='p'?x.cost.length<=2:x.cost.length>=3))).length}</b><em style="color:var(--mut)">${esc(lbl)}</em></div></div>
  <div class="ferCtl">
   <label><span>Periodo</span><select id="ferPer">${[['ytd','Resto del '+y],['next','Tutto il '+(y+1)],['anno','Prossimi 12 mesi'],['feste','Feste di Natale'],['pasqua','Pasqua e primavera'],['estate','Estate'],['date','Date a scelta…']].map(([k,l])=>`<option value="${k}" ${FER.per===k?'selected':''}>${l}</option>`).join('')}</select></label>
   <label><span>Mostra</span><select id="ferFlt">${[['all','Tutte le proposte'],['p','Solo ponti (1-2 CO)'],['l','Solo vacanze lunghe']].map(([k,l])=>`<option value="${k}" ${FER.flt===k?'selected':''}>${l}</option>`).join('')}</select></label>
-  <label><span>Ordina</span><select id="ferOrd">${[['date','Dalla più vicina'],['r','Più convenienti']].map(([k,l])=>`<option value="${k}" ${FER.ord===k?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label><span>Ordina</span><select id="ferOrd">${[['date','Dalla più vicina'],['r','Più convenienti'],['len','Più giorni a casa']].map(([k,l])=>`<option value="${k}" ${FER.ord===k?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label><span>A casa almeno</span><select id="ferHome">${[0,4,5,7,9,10,14].map(v=>`<option value="${v}" ${FER.home===v?'selected':''}>${v?v+' giorni':'Qualsiasi durata'}</option>`).join('')}</select></label>
+  <label><span>Giorni guadagnati almeno</span><select id="ferGain">${[0,2,3,4,5,7].map(v=>`<option value="${v}" ${FER.gain===v?'selected':''}>${v?v+' giorni':'Qualsiasi'}</option>`).join('')}</select></label>
   <label><span>CO al massimo</span><div class="stp"><button data-fermax="-1" aria-label="Meno">−</button><b>${FER.max}</b><button data-fermax="1" aria-label="Più">＋</button></div></label>
  </div>
  ${FER.per==='date'?`<div class="row" style="margin:-4px 0 10px"><label class="grow"><span class="mut s">Dal</span><input type="date" id="ferF" value="${FER.f}"></label><label class="grow"><span class="mut s">Al</span><input type="date" id="ferT" value="${FER.t}"></label></div>`:''}
  <div class="ferLeg"><span><i style="background:#EF9F27"></i>CO da prendere</span><span><i style="background:color-mix(in srgb,#1D9E75 40%,var(--surf))"></i>Già libero (riposo, festivo)</span><span><i style="background:var(--surf2);border:1px solid var(--line)"></i>Turno</span><span><i style="background:color-mix(in srgb,#8e6cd8 45%,var(--surf))"></i>Congedo già preso</span></div>
-  ${(()=>{let A=FER.list.filter(x=>FER.flt==='all'||(FER.flt==='p'?x.cost.length<=2:x.cost.length>=3));A=A.sort(FER.ord==='date'?(x,y)=>x.a.localeCompare(y.a)||x.cost.length-y.cost.length:(x,y)=>y.r-x.r||y.len-x.len);FER.shown=A;let mo='';
+  ${(()=>{let A=FER.list.filter(x=>(FER.flt==='all'||(FER.flt==='p'?x.cost.length<=2:x.cost.length>=3))&&x.len>=FER.home&&x.len-x.cost.length>=FER.gain);A=A.sort(FER.ord==='date'?(x,y)=>x.a.localeCompare(y.a)||x.cost.length-y.cost.length:FER.ord==='len'?(x,y)=>y.len-x.len||x.cost.length-y.cost.length:(x,y)=>y.r-x.r||y.len-x.len);FER.shown=A;let mo='';
   return A.map((x,i)=>{const m=x.a.slice(0,7),h=FER.ord==='date'&&m!==mo?`<h4 class="py-h">${ymLbl(m)}</h4>`:'';mo=m;return h+ferCard(x,i)}).join('')})()}
  ${!FER.list.length?'<div class="card mut s">Nessuna proposta in questo periodo con i turni attuali. Prova ad aumentare i giorni di CO o a cambiare periodo.</div>':''}
  <p class="mut s" style="margin:10px 2px">Le proposte usano i tuoi turni e le festività (anche locali, da ⚙️ Profilo); i periodi in cui hai già preso congedo non vengono allungati. Un giorno di CO conta solo dove avresti lavorato. Le 937 si usano solo se lo scegli in «Modifica». I giorni già passati non vengono toccati.</p>`}
@@ -3553,6 +3580,7 @@ $('#v-fer').addEventListener('click',async e=>{const t=e.target;
 $('#v-fer').addEventListener('change',e=>{const t=e.target;if(t.id==='ferF'||t.id==='ferT'){FER[t.id==='ferF'?'f':'t']=t.value;FER.list=null;return renderFer()}
  if(t.id==='ferPer'){FER.per=t.value;FER.list=null;FER.use937={};return renderFer()}
  if(t.id==='ferFlt'){FER.flt=t.value;FER.edit=-1;FER.use937={};return renderFer()}
+ if(t.id==='ferHome'||t.id==='ferGain'){FER[t.id==='ferHome'?'home':'gain']=+t.value;FER.edit=-1;FER.use937={};return renderFer()}
  if(t.id==='ferOrd'){FER.ord=t.value;FER.edit=-1;FER.use937={};return renderFer()}
  if(t.dataset.fer937!=null){FER.use937[+t.dataset.fer937]=+t.value;return renderFer()}});
 function sideFer(){const el=$('#sideFer');if(!el)return;try{const C=ferCoLeft();el.innerHTML=`<div class="py-side"><span>🏖️ Ferie intelligenti</span><b>${C.tot} CO <em>›</em></b></div>`}catch(e){el.innerHTML=''}}
