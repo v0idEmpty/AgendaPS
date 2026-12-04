@@ -3465,7 +3465,7 @@ async function payVerifyMan(){const m0=payNext(),def=ymAdd(m0,-1);
  await ask.info(`${ymLbl(m)} verificato\nStimati ${eur(b.tot)} € · accreditati ${eur(net)} € · differenza ${d>=0?'+':'−'}${eur(Math.abs(d))} €.${Math.abs(d)>20?'\nSe la differenza resta alta anche nei prossimi mesi, aggiorna i dati del cedolino.':''}`)}
 /* ===== Ferie intelligenti ===== */
 let FER={per:'anno',max:6,f:'',t:'',edit:-1,use937:{},list:null,flt:'all',ord:'date',shown:[]};
-const ferDay=ds=>{const d=DAYS.get(ds);if(d&&!d.auto)return isWork(d)?(ds<=TODAY()?'lock':'work'):'free';return plannedShift(ds)?(ds<=TODAY()?'lock':'work'):'free'};
+const ferDay=ds=>{const d=DAYS.get(ds);if(d&&!d.auto)return isWork(d)?(ds<=TODAY()?'lock':'work'):ABS.includes(d.status)?'abs':'free';return plannedShift(ds)?(ds<=TODAY()?'lock':'work'):'free'};
 const ferAdd=(ds,n)=>{const d=parse(ds);d.setDate(d.getDate()+n);return iso(d)};
 function ferWin(){const t=TODAY(),y=+t.slice(0,4),m=+t.slice(5,7),tm=ferAdd(t,1),mx=(a,b)=>a>b?a:b;
  if(FER.per==='ytd')return[tm,y+'-12-31','Resto del '+y];
@@ -3483,7 +3483,7 @@ function ferRun(cost){/* giorni liberi consecutivi attorno a una scelta di giorn
 function ferCompute(){const[f,t]=ferWin(),max=Math.max(1,FER.max),seen=new Map();
  const D=[];for(let ds=f;ds<=t;ds=ferAdd(ds,1))D.push(ds);
  for(let i=0;i<D.length;i++){if(ferDay(D[i])!=='work')continue;const cost=[];
-  for(let j=i;j<D.length&&j<i+45;j++){const k=ferDay(D[j]);if(k==='lock')break;if(k==='work'){cost.push(D[j]);if(cost.length>max)break;
+  for(let j=i;j<D.length&&j<i+45;j++){const k=ferDay(D[j]);if(k==='lock'||k==='abs')break;if(k==='work'){cost.push(D[j]);if(cost.length>max)break;
    const r=ferRun(cost);if(!r)break;if(r.len-cost.length<2)continue;const key=r.a+r.b,o=seen.get(key);if(!o||o.cost.length>cost.length)seen.set(key,{...r,cost:[...cost]})}}}
  const all=[...seen.values()].map(x=>({...x,r:x.len/x.cost.length})),G=new Map();
  all.forEach(x=>{let h='';const cyc=!!planFor(x.a)?.seq?.length;if(!cyc)for(let d=x.a;d<=x.b;d=ferAdd(d,1))if(isHol(d)&&rotShift(d)&&!DAYS.get(d)?.status?.match(/^(co|f937|cs)$/)){h=d;break}if(!h&&(x.cost.length<3||!(cyc||['estate','date'].includes(FER.per))))return;if(x.r<(x.cost.length<=2?2:1.8))return;const k=h||'n'+x.a.slice(0,7);(G.get(k)||G.set(k,[]).get(k)).push(x)});
@@ -3494,7 +3494,7 @@ function ferCoLeft(){const L=coLedger(),t=TODAY(),cy=+t.slice(0,4);const ok=L.b.
 function f937Left(y){return Math.max(0,(+allowFor(y).f937||0)-(+usage(y).f937||0))}
 function ferStrip(x,ed){const from=ferAdd(x.a,-2),to=ferAdd(x.b,2),cs=new Set(x.cost),out=[];
  for(let ds=from;ds<=to;ds=ferAdd(ds,1)){const d=parse(ds),k=cs.has(ds)?'co':ferDay(ds),hol=isHol(ds),inr=ds>=x.a&&ds<=x.b;
-  out.push(`<button class="fd ${k} ${inr?'in':''} ${hol?'hol':''}" ${ed&&(k==='work'||k==='co')?`data-ferday="${ds}"`:'disabled'} title="${itD(ds)}${hol?' · '+esc(holName(ds)):''}"><i>${'DLMMGVS'[d.getDay()]}</i><b>${d.getDate()}</b><em>${k==='co'?'CO':hol?'🎉':k==='free'?'':k==='lock'?'·':'turno'}</em></button>`)}
+  out.push(`<button class="fd ${k} ${inr?'in':''} ${hol?'hol':''}" ${ed&&(k==='work'||k==='co')?`data-ferday="${ds}"`:'disabled'} title="${itD(ds)}${hol?' · '+esc(holName(ds)):''}"><i>${'DLMMGVS'[d.getDay()]}</i><b>${d.getDate()}</b><em>${k==='co'?'CO':k==='abs'?esc(SHORT[DAYS.get(ds)?.status]||'già'):hol?'🎉':k==='free'?'':k==='lock'?'·':'turno'}</em></button>`)}
  return out.join('')}
 function ferCard(x,i){const ed=FER.edit===i,y0=+x.a.slice(0,4),f9=f937Left(y0),u9=Math.min(FER.use937[i]||0,f9,x.cost.length),L=coLedger(new Map(x.cost.slice(u9).map(ds=>[ds,{...blank(ds,'co')}]))),okCo=L.over.length<=coLedger().over.length;
  const dl=d=>parse(d).toLocaleDateString('it-IT',{day:'numeric',month:'short'}),inc=md=>{for(let d=x.a;d<=x.b;d=ferAdd(d,1))if(d.slice(5)===md)return 1},ico=inc('12-25')||inc('01-01')?'🎄':x.cost.length<=2?'🌉':inc('08-15')?'☀️':'🏖️';
@@ -3516,7 +3516,7 @@ function renderFer(){const w=$('#ferWrap');if(!w)return;if(mqMob?.matches)$('#mT
  #v-fer .fd{flex:none;width:36px;padding:4px 0;border-radius:9px;border:1px solid var(--line);background:var(--surf2);display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--mut);opacity:.55}
  #v-fer .fd.in{opacity:1}#v-fer .fd i{font-style:normal;font-size:9.5px}#v-fer .fd b{font-size:13.5px;font-weight:600;color:var(--tx2)}#v-fer .fd em{font-style:normal;font-size:9px;height:11px}
  #v-fer .fd.free.in{background:color-mix(in srgb,#1D9E75 22%,var(--surf));border-color:transparent}#v-fer .fd.co{background:#EF9F27;border-color:transparent;opacity:1}#v-fer .fd.co b,#v-fer .fd.co em,#v-fer .fd.co i{color:#202124}
- #v-fer .fd.hol b{color:#e5484d}#v-fer .fd[data-ferday]{cursor:pointer}#v-fer .ferC.ed .fd[data-ferday]{outline:1px dashed var(--acc);opacity:1}
+ #v-fer .fd.abs{background:color-mix(in srgb,#8e6cd8 30%,var(--surf));border-color:transparent;opacity:.8}#v-fer .fd.hol b{color:#e5484d}#v-fer .fd[data-ferday]{cursor:pointer}#v-fer .ferC.ed .fd[data-ferday]{outline:1px dashed var(--acc);opacity:1}
  #v-fer .ferCtl{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:10px;margin-bottom:10px}#v-fer .ferCtl label{display:flex;flex-direction:column;gap:3px;min-width:0}#v-fer .ferCtl span{font-size:11px;color:var(--mut);padding-left:2px}#v-fer .ferCtl select{width:100%;height:38px;border-radius:10px;font-size:13.5px}
  #v-fer .stp{display:flex;align-items:center;justify-content:space-between;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 4px}#v-fer .stp b{font-size:16px;color:var(--tx2)}#v-fer .stp button{width:30px;height:30px;border-radius:50%;padding:0;border:0;background:var(--surf2)}#v-fer .ferH small b.u{display:inline;font-size:inherit;font-weight:600;color:var(--tx2)}
  #v-fer .fr{min-width:62px}#v-fer .ferA{display:flex;gap:8px}#v-fer .ferA button{flex:1;height:38px;border-radius:19px;font-size:13.5px}
@@ -3530,11 +3530,11 @@ function renderFer(){const w=$('#ferWrap');if(!w)return;if(mqMob?.matches)$('#mT
   <label><span>CO al massimo</span><div class="stp"><button data-fermax="-1" aria-label="Meno">−</button><b>${FER.max}</b><button data-fermax="1" aria-label="Più">＋</button></div></label>
  </div>
  ${FER.per==='date'?`<div class="row" style="margin:-4px 0 10px"><label class="grow"><span class="mut s">Dal</span><input type="date" id="ferF" value="${FER.f}"></label><label class="grow"><span class="mut s">Al</span><input type="date" id="ferT" value="${FER.t}"></label></div>`:''}
- <div class="ferLeg"><span><i style="background:#EF9F27"></i>CO da prendere</span><span><i style="background:color-mix(in srgb,#1D9E75 40%,var(--surf))"></i>Già libero (riposo, festivo)</span><span><i style="background:var(--surf2);border:1px solid var(--line)"></i>Turno</span></div>
+ <div class="ferLeg"><span><i style="background:#EF9F27"></i>CO da prendere</span><span><i style="background:color-mix(in srgb,#1D9E75 40%,var(--surf))"></i>Già libero (riposo, festivo)</span><span><i style="background:var(--surf2);border:1px solid var(--line)"></i>Turno</span><span><i style="background:color-mix(in srgb,#8e6cd8 45%,var(--surf))"></i>Congedo già preso</span></div>
   ${(()=>{let A=FER.list.filter(x=>FER.flt==='all'||(FER.flt==='p'?x.cost.length<=2:x.cost.length>=3));A=A.sort(FER.ord==='date'?(x,y)=>x.a.localeCompare(y.a)||x.cost.length-y.cost.length:(x,y)=>y.r-x.r||y.len-x.len);FER.shown=A;let mo='';
   return A.map((x,i)=>{const m=x.a.slice(0,7),h=FER.ord==='date'&&m!==mo?`<h4 class="py-h">${ymLbl(m)}</h4>`:'';mo=m;return h+ferCard(x,i)}).join('')})()}
  ${!FER.list.length?'<div class="card mut s">Nessuna proposta in questo periodo con i turni attuali. Prova ad aumentare i giorni di CO o a cambiare periodo.</div>':''}
- <p class="mut s" style="margin:10px 2px">Le proposte usano i tuoi turni e le festività (anche locali, da ⚙️ Profilo). Un giorno di CO conta solo dove avresti lavorato. Le 937 si usano solo se lo scegli in «Modifica». I giorni già passati non vengono toccati.</p>`}
+ <p class="mut s" style="margin:10px 2px">Le proposte usano i tuoi turni e le festività (anche locali, da ⚙️ Profilo); i periodi in cui hai già preso congedo non vengono allungati. Un giorno di CO conta solo dove avresti lavorato. Le 937 si usano solo se lo scegli in «Modifica». I giorni già passati non vengono toccati.</p>`}
 const ferAll=()=>FER.shown||[];
 async function ferApply(i){const x=ferAll()[i];if(!x)return;const u9=Math.min(FER.use937[i]||0,f937Left(+x.a.slice(0,4)),x.cost.length);
  const ex=x.cost.filter(ds=>{const d=DAYS.get(ds);return d&&!d.auto&&(d.note||(d.acts||[]).length||(d.events||[]).length)});
