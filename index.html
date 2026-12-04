@@ -553,6 +553,7 @@ button.wide{width:100%;border-radius:10px}
 .py-st{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:6px;margin-bottom:8px}.py-st>div{text-align:center;min-width:0}.py-st b{display:block;font-size:16px;font-weight:600;color:var(--tx2)}.py-st small{display:block;font-size:11.5px;color:var(--mut)}.py-st small a{color:var(--acc)}.py-st button{width:40px;height:40px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;border:0;background:var(--surf2);color:var(--acc)}
 .py-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.py-chips>*{font-size:11.5px;padding:3px 10px;border-radius:12px;background:var(--surf2);color:var(--mut);text-decoration:none}.py-chips a{color:var(--acc)}
 .py-arcT{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}.py-arcT b{display:block;font-size:18px;font-weight:600;color:var(--tx2);font-variant-numeric:tabular-nums}.py-arcT small{display:block;font-size:11.5px;color:var(--mut)}
+.py-ann{padding:8px 0;border-bottom:1px solid var(--line)}.py-ann:last-child{border-bottom:0}.py-ann>input{width:100%;margin-bottom:6px}.py-ann select{width:auto;flex:1}
 .py-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.py-nav button{font-size:12.5px;padding:6px 12px;border-radius:16px}.py-nav span{font-size:12px;color:var(--mut)}.py-nav a{color:var(--acc)}.py-jump{cursor:pointer}
 button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .about{max-width:460px;margin:8px auto 28px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surf)}
@@ -3076,7 +3077,9 @@ const PV_ACC=.0915,PV_FIX=.11645;
 const PAYIMP=()=>({nott:4.3,fest:14,ext:6,opS:13,opF:18.2,pres:6.63,cambio:10,bp:7,mp:22.26,mp2:44.26,mpEs:1});
 const TRASF_ES=46.48;
 const bpSoglia=y=>y>=2026?10:y>=2020?8:5.29;
-const PAYDEF=()=>({cfg:null,lag:2,ctr:'2027-03',ver:{},imp:PAYIMP(),ind:{},strCap:0,strPaid:{}});const cur0=()=>cur.getFullYear();
+const PAYDEF=()=>({cfg:null,lag:2,ctr:'2027-03',ver:{},imp:PAYIMP(),ind:{},strCap:0,strPaid:{},annual:null});
+const ANNDEF=rep=>rep==='postale'?[{l:'Indennità di Polizia Postale',v:347.02,m:8},{l:'Progetti speciali Polizia Postale',v:192.47,m:8}]:[];
+const payAnnual=()=>Array.isArray(S.pay.annual)?S.pay.annual:ANNDEF(S.reparto);const cur0=()=>cur.getFullYear();
 const grp=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const eur=v=>{v=Math.round((+v||0)*100)/100;const s=v<0?'-':'',a=Math.abs(v).toFixed(2).split('.');return s+grp(a[0])+','+a[1]};
 const eur0=v=>{v=Math.round(+v||0);return (v<0?'-':'')+grp(Math.abs(v))};
@@ -3161,6 +3164,7 @@ function payBusta(m){const c=S.pay.cfg,a=c.aliq/100,Q=QBY(c.qual),R=[];let tot=0
  if(m.slice(5)==='12'){const a3=aliqFor(m)/100;const fl0=(+c.stip||0)+(+c.altri||0),pv=x=>r2(x*.088)+r2(x*.0035),pf=+c.prevT>0?r2(+c.prevT-((+c.acc||0)-(+c.opf||0)>0?r2(pv(fl0+(+c.acc||0)-(+c.opf||0))-pv(fl0)):0)):r2(fl0*PV_FIX),t13=r2(fl0-pf+inc*(1-PV_FIX));push('Tredicesima',r2(t13-r2(t13*a3)-(+c.rit||0)),'tr',a3!==a?'aliquota '+Math.round(a3*100)+'% stimata':'')}
  const a2=aliqFor(m)/100,wm=ymAdd(m,-S.pay.lag),A=monthAccPaid(wm);push('Accessorio di '+ymLbl(wm,1).toLowerCase(),accNet(A.L,a2),'ac',eur(A.lordo)+' € lordi'+(a2!==a?' · aliquota '+Math.round(a2*100)+'% stimata':''));
  if(ctrOn&&m===S.pay.ctr){const n=Math.max(0,(+m.slice(0,4)-2027)*12+(+m.slice(5))-1);push('Arretrati contratto 2025-27',(Q[4]+Q[3]*n)*(1-PV_FIX)*(1-a),'ar','importi sindacali, in attesa del DPR');tags.add('previsto')}
+ {const an=payAnnual().filter(x=>+x.m===+m.slice(5)&&+x.v>0);if(an.length){const L=an.reduce((t,x)=>t+(+x.v),0);push(an.length>1?'Indennità annuali '+(+m.slice(0,4)-1):an[0].l+' '+(+m.slice(0,4)-1),r2(L-r2(L*PV_ACC)-r2(r2(L-r2(L*PV_ACC))*a)),'fe',an.map(x=>x.l+' '+eur(x.v)).join(' · ')+' (lordi, anno precedente)');tags.add('previsto')}}
  if(m.slice(5)==='07'){const y=+m.slice(0,4)-1,F=payAgg(y+'-01-01',y+'-12-31','fesi');if(F.lordo>0){push('FESI '+y,F.lordo*(1-PV_ACC)*(1-a),'fe','importi FESI modificabili');tags.add('previsto')}}
  const note=m.slice(5)==='02'?'Possibile conguaglio fiscale dell\'anno precedente, non incluso':'';
  return{m,R,tot:r2(tot),A,tags,note,ver:S.pay.ver[m]}}
@@ -3234,6 +3238,7 @@ function payGuideHtml(){const P=S.pay.imp,rt=strRates(TODAY().slice(0,7),S.pay.c
  ${sec('📅 Quando arriva cosa',`<ul><li><b>Accessorio: 2 mesi dopo.</b> La busta di novembre paga ciò che hai fatto a settembre. Nel cedolino lo vedi accanto alla voce: «Rif. 09/2026».</li>
  <li><b>Tredicesima: a dicembre</b>, pari a un mese di parte fissa, tassata senza detrazioni.</li>
  <li><b>FESI: a luglio dell'anno dopo</b>, tutto insieme: produttività collettiva (per ogni giorno di presenza), cambi turno, reperibilità, servizi in montagna. Per questo togliere un cambio turno non cambia la busta del mese, ma la stima del FESI.</li>
+ <li><b>Indennità annuali di specialità</b> (es. Polizia Postale e progetti speciali): ad <b>agosto</b>, riferite all'anno prima. Si impostano in ⚙️ Importi.</li>
  <li><b>Conguaglio fiscale: a febbraio</b>, riferito all'anno prima. Può essere a favore o a debito.</li>
  <li><b>Rimborso 730: a luglio</b> circa.</li>
  <li><b>Contratto nuovo</b>: aumenti e arretrati arrivano quando esce il decreto, spesso con un cedolino separato.</li></ul>`)}
@@ -3360,13 +3365,15 @@ function payImpHtml(){const P=S.pay.imp,c=S.pay.cfg,rt=strRates(TODAY().slice(0,
  <div class="py-r"><span>Feriale</span><b>${eur(rt[0])} €/h</b></div><div class="py-r"><span>Notturno o festivo</span><b>${eur(rt[1])} €/h</b></div><div class="py-r"><span>Notturno e festivo</span><b>${eur(rt[2])} €/h</b></div>
  <div class="mut s" style="margin-top:6px">Calcolate dal parametro della qualifica (DPR 53/2025). Dal 2027 previste: ${rt27.map(eur).join(' · ')} €/h.</div></div>
  <div class="card"><h4>Indennità in busta</h4>${n('nott','Servizio notturno','€ per ora tra le 22 e le 6')}${n('fest','Servizio festivo','€ per domenica o festivo lavorato')}${n('ext','Servizi esterni','€ per turno')}${n('opS','O.P. in sede','€ per turno · tassata')}${n('opF','O.P. fuori sede','€ per turno · esente (26,00 con pernotto)')}${n('mp','Mancato pasto · 1 pasto','€ · missione di almeno 8 ore')}${n('mp2','Mancato pasto · 2 pasti','€ in totale · missione oltre 12 ore')}<label class="py-f in"><span><b>Mancato pasto esente</b><small>Missione fuori dal comune della sede: esente fino a 46,48 € al giorno (art. 51 c. 5 TUIR). Nel comune è tassato.</small></span><label class="swt"><input type="checkbox" data-pyc="mpEs" ${P.mpEs?'checked':''}><i></i></label></label>${n('bp','Valore buono pasto','€ · nei giorni con doppio buono la parte oltre la soglia esente (10 € dal 2026) è tassata')}</div>
+ <div class="card"><h4>Indennità annuali (pagate l'anno dopo)</h4><div class="mut s" style="margin:-2px 0 6px">Es. indennità di specialità e progetti speciali. Metti l'importo lordo dell'ultimo anno e il mese in cui arriva.</div><div id="pyAnn">${payAnnual().map((x,i)=>payAnnRow(x,i)).join('')}</div><button data-pyannadd style="margin-top:8px">＋ Aggiungi voce annuale</button></div>
  <div class="card"><h4>FESI (pagato a luglio dell'anno dopo)</h4>${n('pres','Produttività collettiva','€ per giorno di presenza')}${n('cambio','Cambio turno','€ per cambio')}</div>
  <div class="card"><h4>Le tue indennità</h4>${S.ind.length?S.ind.map(i=>{const m=indPay(i);return `<div class="py-ind" data-pyind="${i.id}"><b>${esc(i.name)}</b><div class="row"><input inputmode="decimal" data-k="eur" value="${dec2(m.eur)}" style="width:84px"><select data-k="dest"><option value="busta" ${m.dest==='busta'?'selected':''}>in busta</option><option value="fesi" ${m.dest==='fesi'?'selected':''}>nel FESI</option><option value="no" ${m.dest==='no'?'selected':''}>non pagata</option></select><label class="swt"><input type="checkbox" data-k="tax" ${m.tax?'':'checked'}><i></i><span>esente</span></label></div><small class="mut">${i.rec==='month'?'€ al mese':i.type==='num'?'€ per unità inserita':'€ per giorno'}</small></div>`}).join(''):'<div class="mut s">Nessuna indennità configurata.</div>'}</div>
  <div class="card"><h4>Tempi</h4><label class="py-f in"><span><b>Ritardo accessorio</b><small>mesi tra lavoro e pagamento</small></span><input inputmode="numeric" data-pyx="lag" value="${S.pay.lag}"></label>
  <label class="py-f in"><span><b>Monte ore straordinario</b><small>ore pagate al mese; le altre vanno a basket (vuoto = tutte)</small></span><input inputmode="decimal" data-pyx="strCap" value="${+S.pay.strCap>0?String(S.pay.strCap).replace('.',','):''}" placeholder="—"></label>
  <label class="py-f in"><span><b>Contratto 2025-27</b><small>busta prevista per aumenti e arretrati</small></span><input type="month" data-pyx="ctr" value="${S.pay.ctr}"></label></div>
  <div class="row" style="justify-content:space-between;margin:4px 0 12px"><button data-pyreset>Ripristina valori</button><span class="row"><button data-pv="main">Annulla</button><button class="pri" data-pyimpsave>Salva</button></span></div>`}
-async function payImpSave(){$$('[data-pyi]').forEach(e=>S.pay.imp[e.dataset.pyi]=pyNum(e.value));$$('[data-pyc]').forEach(e=>S.pay.imp[e.dataset.pyc]=e.checked?1:0);
+const payAnnRow=(x,i)=>`<div class="py-ann" data-pyann><input data-k="l" value="${esc(x.l||'')}" placeholder="Nome voce"><div class="row"><input inputmode="decimal" data-k="v" value="${x.v?dec2(x.v):''}" placeholder="€ lordi" style="width:96px"><select data-k="m">${MESI.map((n,j)=>`<option value="${j+1}" ${+x.m===j+1?'selected':''}>${n}</option>`).join('')}</select><button class="ico danger" data-pyanndel title="Elimina">✕</button></div></div>`;
+async function payImpSave(){S.pay.annual=[...$$('[data-pyann]')].map(r=>({l:r.querySelector('[data-k=l]').value.trim(),v:pyNum(r.querySelector('[data-k=v]').value),m:+r.querySelector('[data-k=m]').value})).filter(x=>x.l||x.v);$$('[data-pyi]').forEach(e=>S.pay.imp[e.dataset.pyi]=pyNum(e.value));$$('[data-pyc]').forEach(e=>S.pay.imp[e.dataset.pyc]=e.checked?1:0);
  $$('[data-pyind]').forEach(r=>{S.pay.ind[r.dataset.pyind]={eur:pyNum(r.querySelector('[data-k=eur]').value),dest:r.querySelector('[data-k=dest]').value,tax:r.querySelector('[data-k=tax]').checked?0:1}});
  const lg=Math.round(pyNum($('[data-pyx=lag]').value));S.pay.lag=lg>=0&&lg<=6?lg:2;S.pay.ctr=$('[data-pyx=ctr]').value||'2027-03';{const v=$('[data-pyx=strCap]').value.trim();S.pay.strCap=v?pyNum(v):0}
  await paySave();PV='main';renderPay();renderSide(cur.getFullYear());toast('Importi salvati')}
@@ -3407,13 +3414,15 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('[data-pycfgsave]'))return payCfgSave();
  if(e.target.closest('[data-pypdf]'))return payPdfPick();
  if(e.target.closest('[data-pyimpsave]'))return payImpSave();
+ if(e.target.closest('[data-pyannadd]')){$('#pyAnn').insertAdjacentHTML('beforeend',payAnnRow({l:'',v:0,m:8},0));return}
+ if(e.target.closest('[data-pyanndel]')){e.target.closest('[data-pyann]').remove();return}
  if(e.target.closest('[data-pyver]'))return payVerify();
  const po=e.target.closest('[data-pyoff]');if(po){e.preventDefault();const v=+po.dataset.pyoff;PYOFF=v?PYOFF+v:0;renderPay();return}
  const ps=e.target.closest('[data-pystr]');if(ps){const wm=ps.dataset.pystr,A=monthAcc(wm),reg=A.strH.reduce((t,v)=>t+v,0),cur=(S.pay.strPaid||{})[wm];
   const v=await ask(`Ore pagate di ${ymLbl(wm).toLowerCase()}\nHai registrato ${fmtH(reg)} di straordinario. Quante ne sono state pagate (o ne verranno pagate) in busta? Le altre vanno a basket. Lascia vuoto per usare il monte ore${+S.pay.strCap>0?' ('+fmtH(+S.pay.strCap)+')':''}.`,{input:'text',value:cur!=null?String(cur).replace('.',','):''});
   if(v==null)return;S.pay.strPaid=S.pay.strPaid||{};if(String(v).trim()==='')delete S.pay.strPaid[wm];else S.pay.strPaid[wm]=Math.max(0,pyNum(v));await paySave();renderPay();renderSide(cur0());return}
  const pj=e.target.closest('[data-pyjump]');if(pj){PYOFF=ymDiff(payNext(),pj.dataset.pyjump);PV='main';renderPay();scrollTo(0,0);return}
- if(e.target.closest('[data-pyreset]')){if(!await ask('Ripristinare gli importi predefiniti?\nTariffe, indennità e FESI tornano ai valori di partenza.'))return;S.pay.imp=PAYIMP();S.pay.ind={};S.pay.lag=2;S.pay.ctr='2027-03';await paySave();renderPay();return toast('Valori ripristinati')}
+ if(e.target.closest('[data-pyreset]')){if(!await ask('Ripristinare gli importi predefiniti?\nTariffe, indennità e FESI tornano ai valori di partenza.'))return;S.pay.imp=PAYIMP();S.pay.ind={};S.pay.annual=null;S.pay.lag=2;S.pay.ctr='2027-03';await paySave();renderPay();return toast('Valori ripristinati')}
  const h=e.target.closest('.py-bh');if(h){h.closest('.py-b').classList.toggle('open')}});
 document.addEventListener('input',e=>{if(e.target.closest('[data-pyf]'))payCfgCheck()});
 
