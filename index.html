@@ -1177,6 +1177,7 @@ function migrate(s){
  s.trainings=s.trainings||TRNDEF(); s.trnGroups=s.trnGroups||TRNGRP();
  if(!s.v6){const D=TRNDEF();s.trainings.forEach(t=>{const d=D.find(x=>x.id===t.id);if(d&&!t.group){t.group=d.group;t.quota=d.quota;t.short=d.short}});
   D.forEach(d=>{if(!s.trainings.some(t=>t.id===d.id))s.trainings.push(d)});s.v6=true}
+ if(!s.v19){s.bkDays=0;s.v19=true}
  if(!s.v18){(s.trainings||[]).forEach(t=>{if(t.id==='to'||/tecnic/i.test(t.name))t.ext=true});s.v18=true;s._extFix=true}
  if(!s.v17){if(s.reparto==='postale'&&!(s.actTypes||[]).some(x=>/^sottocopert/i.test(x))){const i=(s.actTypes||[]).findIndex(x=>/^monitoragg/i.test(x));s.actTypes.splice(i>=0?i+1:0,0,'Sottocopertura')}s.v17=true}
  if(!s.v16){if(s.reparto==='stradale')['Controllo officine','Autovelox','Telelaser'].forEach(x=>{if(!(s.actTypes||[]).some(y=>y.toLowerCase()===x.toLowerCase()))s.actTypes.unshift(x)});s.v16=true}
@@ -2987,9 +2988,9 @@ async function makeCloudBackup(){
  lastCloud=new Date().toISOString(); await DB.setMeta('lastCloud',lastCloud); cbUi(); refreshBg();
  toast(shared?'Backup cifrato condiviso ✓':'Backup cifrato scaricato ✓ – caricalo su Drive');
 }
-function cbDue(){const d=+(S.bkDays??7);if(!d)return false;return !lastCloud||(Date.now()-new Date(lastCloud))/864e5>=d}
+function cbDue(){const d=+(S.bkDays??0);if(!d)return false;return !lastCloud||(Date.now()-new Date(lastCloud))/864e5>=d}
 async function cbPwUi(){const has=!!(await DB.getMeta('cbPw'));$('#cbPwInfo').textContent=has?'🔑 Password salvata su questo dispositivo':'🔑 Nessuna password salvata: verrà chiesta a ogni backup';$('#cbPwForget').style.display=has?'':'none'}
-function cbUi(){if(!$('#cbInfo'))return;cbPwUi();$('#cbDays').value=String(S.bkDays??7);
+function cbUi(){if(!$('#cbInfo'))return;cbPwUi();$('#cbDays').value=String(S.bkDays??0);
  $('#cbInfo').textContent=lastCloud?`Ultimo backup cifrato: ${new Date(lastCloud).toLocaleString('it-IT',{dateStyle:'medium',timeStyle:'short'})}`:'Nessun backup cifrato ancora creato.';
  $('#cbInfo').style.color=cbDue()?'var(--warn)':'var(--ok)'}
 $('#cbMake').onclick=makeCloudBackup;
