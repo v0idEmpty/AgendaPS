@@ -368,7 +368,7 @@ header .hamb{display:none;margin-left:-6px}
 .dvMeta .zm{float:right;margin:-6px -6px 0 6px}.dvMeta .zm .ico{width:30px;height:30px;font-size:16px}
 .dvMeta{font-size:12px;color:var(--mut);padding:6px 14px;border-bottom:1px solid var(--line)}
 .dvGrid{position:relative;height:62vh;overflow-y:auto;overscroll-behavior:contain}
-.dvGrid .inner{position:relative;height:calc(24 * var(--hp))}
+.dvGrid .inner{position:relative;height:calc(24 * var(--hp))}.dvGrid::after{content:'';display:block;height:88px}
 .dvGrid .hr{position:absolute;left:0;right:0;height:var(--hp);border-top:1px solid var(--line);cursor:pointer}
 .dvGrid .hr:hover{background:var(--hov)}
 .dvGrid .hr .half{position:absolute;left:56px;right:0;border-top:1px dashed var(--line)}.dvGrid .hr .half b{position:absolute;left:-52px;top:-7px;font-size:10.5px;font-weight:400;color:var(--mut);opacity:.8}.dvGrid .hr .half.q{border-top-style:dotted;opacity:.7}
@@ -376,7 +376,7 @@ header .hamb{display:none;margin-left:-6px}
 .dvGrid .night{position:absolute;left:56px;right:0;background:repeating-linear-gradient(45deg,transparent 0 8px,color-mix(in srgb,#3949ab 7%,transparent) 8px 16px);pointer-events:none}
 .dvBlk{position:absolute;left:62px;right:10px;border-radius:8px;padding:5px 10px;color:#fff;font-size:13px;overflow:hidden;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.2)}
 .dvBlk b{display:block;font-weight:500}.dvBlk small{opacity:.9}
-.dvBlk.sh{display:flex;align-items:flex-start;gap:8px;padding-top:2px;padding-bottom:0}.dvBlk.sh b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dvBlk.sh small{flex:none;white-space:nowrap;font-weight:600;opacity:1}.dvBlk.sh .bdet{display:none}
+.dvBlk.sh{display:flex;align-items:flex-start;gap:8px;padding-top:2px;padding-bottom:0}.dvBlk.sh b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dvBlk.sh small{order:-1;flex:none;white-space:nowrap;font-weight:600;opacity:1}.dvBlk.sh .bdet{display:none}
 .dvBlk.se{background:repeating-linear-gradient(135deg,var(--c) 0 10px,color-mix(in srgb,var(--c) 85%,#000) 10px 20px)}
 .dvBlk.lt{color:#202124}
 .dvBlk .bdet{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.dvBlk .bdet span{font-size:11.5px;background:rgba(255,255,255,.25);border-radius:6px;padding:1px 6px}
