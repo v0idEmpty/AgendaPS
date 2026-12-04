@@ -840,6 +840,11 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     <div class="absonl" id="absOnList"></div>
   </div>
   <div class="card" data-vp="tur">
+    <h4>Pasti in servizio</h4>
+    <div class="seg" id="mealSeg" style="display:flex;margin-top:6px"><button type="button" data-meal="buono" style="flex:1">🍽 Buono pasto</button><button type="button" data-meal="mensa" style="flex:1">🍲 Mensa di servizio</button></div>
+    <p class="mut s" style="margin-top:8px">Il buono pasto spetta solo dove la mensa obbligatoria di servizio non c'è o non è raggiungibile (sedi senza mensa, distanza, sedi disagiate). Con la mensa l'app non segna più il buono in automatico: puoi sempre metterlo a mano nei giorni in cui ti è stato dato.</p>
+  </div>
+  <div class="card" data-vp="tur">
     <h4>Regole automatiche</h4>
     <p class="mut"><b>Cambio turno</b> se inizi in anticipo di almeno N ore rispetto al turno previsto. <b>Buono pasto</b> se l'orario (straordinario compreso) va oltre l'ora di pranzo; doppio se va anche oltre l'ora di cena. Nelle <b>giornate di aggiornamento</b> si usa il loro orario, e buono e cambio turno non spettano.</p>
     <div class="grid5" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-top:10px">
@@ -1234,7 +1239,7 @@ const isWork=d=>d.status==='lavoro';
 const plannedRanges=ds=>{const sh=shiftById(plannedShift(ds));return sh?sh.ranges:''};
 /* Buono: l'orario (incl. straordinario) attraversa le 15 (pranzo) e/o le 20 (cena). Aggiornamenti: mai. */
 function calcBuono(d,sh){
- if(d.trn?.length)return 0;
+ if(d.trn?.length||S.meal==='mensa')return 0;
  const r=[...parseR(d.ranges),...parseR(d.seRanges),...parseR(spR(d))]; if(!r.length)return 0;
  const a=Math.min(...r.map(x=>x[0])),b=Math.max(...r.map(x=>x[1])),L=toMin(S.rules.lunch),D=toMin(S.rules.dinner);
  let n=(a<L&&b>L?1:0)+(a<D&&b>D?1:0);
@@ -1806,12 +1811,14 @@ function openWelcome(){
  <input id="wName" style="margin-top:12px" placeholder="Il tuo nome" autofocus>
  <label class="lbl">La tua specialità</label><select id="wRep"><option value="">— Scegli (facoltativo) —</option>${[...new Set(Object.values(REPARTI).map(r=>r.g))].map(g=>`<optgroup label="${g}">`+Object.entries(REPARTI).filter(([,r])=>r.g===g).map(([k,r])=>`<option value="${k}" ${S.reparto===k?'selected':''}>${r.n}</option>`).join('')+'</optgroup>').join('')}</select>
  <p class="mut s" style="margin-top:4px">Carica le attività tipiche del reparto (perquisizioni, monitoraggi, controlli…). Puoi cambiarle quando vuoi.</p>
+ <label class="lbl">Nella tua sede per i pasti hai…</label><div class="seg" id="wMeal" style="display:flex"><button type="button" data-wmeal="buono" class="${S.meal!=='mensa'?'on':''}" style="flex:1">🍽 Buono pasto</button><button type="button" data-wmeal="mensa" class="${S.meal==='mensa'?'on':''}" style="flex:1">🍲 Mensa di servizio</button></div>
+ <p class="mut s" style="margin-top:4px">Il buono spetta solo se la mensa non c'è o non è raggiungibile. Puoi cambiarlo in Impostazioni → Turni.</p>
  <label class="lbl">Intestazione dei report (ufficio/reparto, facoltativa)</label><input id="wHdr" placeholder="Es. Ufficio / Reparto" value="${esc(S.header)}">
  <p class="mut s" style="margin-top:8px">Questi dati restano solo su questo dispositivo.</p>
  <div class="foot"><span class="grow"></span><button data-x>Più tardi</button><button class="pri" data-wok>Avanti →</button></div>`;
  $('#modal').classList.remove('drawer');$('#modal').classList.add('open','full'); setTimeout(()=>$('#wName')?.focus(),50);
 }
-async function welcomeSave(){const n=$('#wName').value.trim();if(!n)return $('#wName').focus();S.userName=n;S.header=$('#wHdr').value.trim();{const k=$('#wRep')?.value,r=REPARTI[k];if(r){S.reparto=k;S.tags=[...r.tags];S.actTypes=[...r.acts]}}await DB.setMeta('settings',S);T=structuredClone(S);openShifts(true);return;$('#modal').classList.remove('open','drawer');refresh();toast(`Ciao ${n}! 👋`)}
+async function welcomeSave(){const n=$('#wName').value.trim();if(!n)return $('#wName').focus();S.meal=$('#wMeal .on')?.dataset.wmeal||'buono';S.userName=n;S.header=$('#wHdr').value.trim();{const k=$('#wRep')?.value,r=REPARTI[k];if(r){S.reparto=k;S.tags=[...r.tags];S.actTypes=[...r.acts]}}await DB.setMeta('settings',S);T=structuredClone(S);openShifts(true);return;$('#modal').classList.remove('open','drawer');refresh();toast(`Ciao ${n}! 👋`)}
 let emptyDismissed=false;
 function renderEmpty(){
  const noPlan=!S.plans.some(p=>p.rotation.some(w=>w.some(Boolean))||(p.seq||[]).some(Boolean));
@@ -2178,7 +2185,7 @@ function syncModal(){
  if(E.seRanges&&parseR(E.seRanges).length)E.stra=rangesH(E.seRanges);
  if(trn)E.buono=0; else if(!E.buonoMan)E.buono=calcBuono(E,shiftById(E.shiftId));
  $$('#eBuono button').forEach(b=>{b.classList.toggle('on',+b.dataset.v===E.buono);b.disabled=trn});
- $('#eBAuto').innerHTML=trn?'· <span style="color:var(--warn)">non spettante (aggiornamento)</span>':E.buonoMan?'· impostato a mano <a href="#" data-bauto style="color:var(--acc)">↺ automatico</a>':'· automatico';
+ $('#eBAuto').innerHTML=S.meal==='mensa'&&!E.buonoMan?'· <span class="mut">hai la mensa di servizio: segnalo solo se ti è stato dato</span>':trn?'· <span style="color:var(--warn)">non spettante (aggiornamento)</span>':E.buonoMan?'· impostato a mano <a href="#" data-bauto style="color:var(--acc)">↺ automatico</a>':'· automatico';
  const o=rangesH(E.ranges), eff=o-E.pb-E.sind-E.p104h+E.stra+E.rec;
  $('#eOre').textContent=`Ore ordinarie: ${fmtH(o)}`+(eff!==o?` · ore effettive: ${fmtH(eff)}`:'');
  const ps=plannedShift(E.date), pr=plannedRanges(E.date), ct=autoCT(E), an=anticipo(E);
@@ -2417,7 +2424,7 @@ $('#sheet').addEventListener('click',async e=>{
  if(MODE==='pw'||MODE==='sec')return;
  if(t.closest('[data-x]'))return closeModal();
  if(MODE==='kpi'){const g=t.closest('[data-kd]');if(g)openDay(g.dataset.kd);return}
- if(MODE==='welcome'){if(t.closest('[data-wok]'))welcomeSave();return}
+ if(MODE==='welcome'){const wm=t.closest('[data-wmeal]');if(wm){$$('#wMeal button').forEach(x=>x.classList.toggle('on',x===wm));return}if(t.closest('[data-wok]'))welcomeSave();return}
  if(MODE==='bulk'){if(t.closest('[data-bkok]'))return bulkApply(false);if(t.closest('[data-bkdel]'))return bulkApply(true);return}
  if(MODE==='shifts'){
   const q=t.closest('[data-swq]');if(q){const y=new Date().getFullYear(),k=q.dataset.swq;if(k==='noto'){SW.to='';swRender();return}if(k==='month'){const d=parse(SW.from);SW.from=iso(new Date(d.getFullYear(),d.getMonth(),1));SW.to=iso(new Date(d.getFullYear(),d.getMonth()+1,0));swRender();return}SW.from=k==='today'?TODAY():k==='mon'?iso(monday(new Date())):k==='jan'?`${y}-01-01`:`${y+1}-01-01`;swRender();return}
@@ -2859,7 +2866,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#ledReset'))re
 ['input','change','click'].forEach(ev=>$('#v-set').addEventListener(ev,e=>{const c=e.target.closest('[data-vp]');if(c&&c.dataset.vp!=='dat'&&!e.target.closest('#saveSet')&&(ev!=='click'||e.target.closest('button,[data-abson],.sw,.swatch,input[type=checkbox]')))setDirty=true},true));
 function renderSet(){
  $('#repSel').innerHTML='<option value="">— Scegli la tua specialità —</option>'+[...new Set(Object.values(REPARTI).map(r=>r.g))].map(g=>`<optgroup label="${g}">`+Object.entries(REPARTI).filter(([,r])=>r.g===g).map(([k,r])=>`<option value="${k}" ${T.reparto===k?'selected':''}>${r.n}</option>`).join('')+'</optgroup>').join('');
- $('#hdr').value=T.header; $('#userName').value=T.userName||''; $('#actIn').value=(T.actTypes||[]).join(', '); $('#festLoc').value=T.festLoc||''; $('#trnRgBox').innerHTML=trg(T.rules.trnRanges,'id="ru_trnRanges"',1); Object.keys(RULDEF).forEach(k=>{const el=$('#ru_'+k);if(el)el.value=T.rules[k]});
+ $$('#mealSeg button').forEach(b=>b.classList.toggle('on',b.dataset.meal===(T.meal||'buono')));$('#hdr').value=T.header; $('#userName').value=T.userName||''; $('#actIn').value=(T.actTypes||[]).join(', '); $('#festLoc').value=T.festLoc||''; $('#trnRgBox').innerHTML=trg(T.rules.trnRanges,'id="ru_trnRanges"',1); Object.keys(RULDEF).forEach(k=>{const el=$('#ru_'+k);if(el)el.value=T.rules[k]});
  const cy=new Date().getFullYear();
  $('#alYear').innerHTML=Array.from({length:Math.max(cy+10,alYear)-Math.min(cy-10,alYear)+1},(_,i)=>Math.min(cy-10,alYear)+i).map(y=>`<option ${y===alYear?'selected':''}>${y}</option>`).join('');
  const al=allowFor(alYear,T); Object.keys(ALDEF).forEach(k=>$('#al_'+k).value=al[k]); renderCoRes(); $$('#ctrSeg button').forEach(b=>b.classList.toggle('on',b.dataset.ctr===(T.ctrMode||'used')));
@@ -2916,8 +2923,10 @@ function renderCoRes(){const cy=new Date().getFullYear(),r=T.coRes||{y:cy,r:{}},
  $('#coResY').innerHTML=Array.from({length:6},(_,i)=>cy-4+i).map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('');
  $('#coResL2').textContent=`CO ${y-2} (entro 30/06/${y})`;$('#coResL1').textContent=`CO ${y-1} (entro 30/06/${y+1})`;$('#coRes2').value=r.r?.[y-2]||0;$('#coRes1').value=r.r?.[y-1]||0;
  const L=coLedger(null,T);$('#coLedgerBox').innerHTML=L.b.length?`<table class="coTab"><tr><th>CO</th><th>Spett.</th><th>Fruiti</th><th>Restano</th><th>Entro</th></tr>${L.b.map(b=>`<tr class="${b.left&&b.exp<TODAY()?'bad':''}" data-coby="${b.y}" style="cursor:pointer"><td>${b.y}${b.open?' (residuo)':''}</td><td>${b.tot}</td><td>${b.tot-b.left}</td><td><b>${b.left}</b></td><td>${itD(b.exp)}</td></tr>`).join('')}</table>${L.over.length?`<div class="warnbox" style="margin-top:6px">⚠ ${L.over.length} gg di CO oltre i giorni disponibili</div>`:''}`:''}
+$('#v-set').addEventListener('click',e=>{const b=e.target.closest('#mealSeg button');if(!b)return;$$('#mealSeg button').forEach(x=>x.classList.toggle('on',x===b));setDirty=true});
 $('#v-set').addEventListener('change',e=>{if(e.target.closest('#coResY,#coRes1,#coRes2')){if(e.target.id==='coResY'){const y=+e.target.value,o=T.coRes?.r||{};T.coRes={y,r:o}}else readCoRes();renderCoRes()}});
 function readSet(){
+ T.meal=$('#mealSeg .on')?.dataset.meal||'buono';
  T.ctrMode=$('#ctrSeg .on')?.dataset.ctr||'used'; readCoRes(); T.reparto=$('#repSel').value; T.header=$('#hdr').value.trim(); T.userName=$('#userName').value.trim(); T.actTypes=$('#actIn').value.split(',').map(t=>t.trim()).filter(Boolean); T.festLoc=$('#festLoc').value.trim(); readAllow();
  Object.keys(RULDEF).forEach(k=>{const el=$('#ru_'+k);if(!el)return;const v=el.value.trim();T.rules[k]=k==='ctMin'||k==='p104hDay'?Math.max(0,+v||0)||RULDEF[k]:(v||RULDEF[k])});
  $$('#trnGrpList .grprow').forEach(r=>{const g=T.trnGroups[r.dataset.i];r.querySelectorAll('[data-k]').forEach(i=>g[i.dataset.k]=i.dataset.k==='quota'?Math.max(0,+i.value||0):i.value.trim())});
@@ -2959,7 +2968,8 @@ $('#v-set').addEventListener('click',async e=>{
  if(dt&&await ask('Eliminare questo tipo di aggiornamento? Le giornate già segnate non verranno più conteggiate.')){readSet();T.trainings.splice(dt.dataset.deltrn,1);renderSet()}
 });
 $('#saveSet').onclick=async()=>{
- setDirty=false; readSet(); T.plans.forEach(p=>p.rotation=p.rotation.slice(0,p.weeks)); sortPlans();
+ setDirty=false; readSet();
+ if((T.meal||'buono')!==(S.meal||'buono')){const S0=S;S={...S,meal:T.meal};const up=[...DAYS.values()].filter(d=>!d.auto&&d.date>=TODAY()&&isWork(d)&&!d.buonoMan&&!(+d.mp>0)).map(d=>({...d,buono:calcBuono(d,shiftById(d.shiftId))}));S=S0;if(up.length){await DB.putMany(up);up.forEach(d=>DAYS.set(d.date,d))}} T.plans.forEach(p=>p.rotation=p.rotation.slice(0,p.weeks)); sortPlans();
  await freezePast();
  S=structuredClone(T); await DB.setMeta('settings',S);um('impostazioni',{specialita:(REPARTI[S.reparto]||{}).n||'non indicata',contatori:S.ctrMode==='left'?'rimanenti':'usati'});
  T=structuredClone(S); renderSet(); toast('Impostazioni salvate');
