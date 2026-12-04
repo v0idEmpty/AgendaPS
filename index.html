@@ -3113,8 +3113,12 @@ function monthAccPaid(wm){const A=monthAcc(wm),reg=A.strH.reduce((t,v)=>t+v,0),P
  if(reg>0&&paid<reg){const k=paid/reg;A.L=A.L.map(x=>/^st\d/.test(x.k)?{...x,q:x.q*k,tot:x.tot*k}:x).filter(x=>x.tot>0.004);A.lordo=A.L.reduce((t,x)=>t+(x.fr?0:x.tot),0)}
  A.reg=reg;A.paid=paid;A.src=P.src;return A}
 const monthAcc=ym=>{const b=new Date(+ym.slice(0,4),+ym.slice(5),0);return payAgg(ym+'-01',iso(b),'busta')};
-const accNet=(L,a)=>L.reduce((t,x)=>t+(x.fr?-x.tot*a:x.tax?x.tot*(1-PV_ACC)*(1-a):x.tot),0);
-function payBase(){const c=S.pay.cfg,a=c.aliq/100,ac=(+c.acc||0)-(+c.opf||0);return (+c.netto||0)-(ac*(1-PV_ACC)*(1-a)+(+c.opf||0))+(+c.cong||0)+(+c.arrD||0)*(1-a)}
+const r2=v=>Math.round((v+Number.EPSILON*Math.sign(v))*100)/100;
+/* netto dell'accessorio come lo calcola NoiPA: contributi sul totale (fisso + accessorio) arrotondati riga per riga, IRPEF all'aliquota massima arrotondata */
+function accNetX(lt,es,fr,a){const c=S.pay.cfg,fl=c?(+c.stip||0)+(+c.altri||0):0;lt=r2(lt);
+ const pv=x=>r2(x*.088)+r2(x*.0035),pa=lt>0?r2(pv(fl+lt)-pv(fl)):0,irp=r2(r2(lt-pa+r2(fr))*a);return r2(lt-pa-irp+r2(es))}
+const accNet=(L,a)=>{let lt=0,es=0,fr=0;L.forEach(x=>{if(x.fr)fr+=x.tot;else if(x.tax)lt+=x.tot;else es+=x.tot});return accNetX(lt,es,fr,a)};
+function payBase(){const c=S.pay.cfg,a=c.aliq/100,op=+c.opf||0;return r2((+c.netto||0)-accNetX((+c.acc||0)-op,op,0,a)+(+c.cong||0)+r2((+c.arrD||0)*(1-a)))}
 const congOn=(m,c)=>c.cong>0&&c.congEnd&&(m<=c.congEnd||(c.congEnd.slice(5)==='11'&&m.slice(5)<='11'));
 const CMPK=[[/STRAORDINARIO DIURNO/i,'st1'],[/NOTTURNO E FESTIVO/i,'st3'],[/STRAORDINARIO NOTTURNO O FESTIVO/i,'st2'],[/SERVIZIO NOTTURNO/i,'not'],[/SERVIZIO FESTIVO/i,'fes'],[/SERVIZI ESTERNI/i,'ext'],[/ORD\.?\s*PUBBL\.?\s*IN SEDE/i,'ops'],[/ORD\.?\s*PUBBL\.?\s*F/i,'opf']];
 function payCmpHtml(b){const wm=ymAdd(b.m,-S.pay.lag),A=monthAcc(wm),ci=b.ver.items||[],rows=[],seen=new Set();
@@ -3139,12 +3143,12 @@ function payBusta(m){const c=S.pay.cfg,a=c.aliq/100,Q=QBY(c.qual),R=[];let tot=0
  push('Parte fissa netta',fix+inc*(1-PV_FIX)*(1-a),'fx',inc?'compreso aumento contratto (+'+eur(inc)+' lordi)':'');
  if(congOn(m,c)){push('Conguagli e addizionali',-c.cong,'fx',m>c.congEnd?'stimate come l\'anno precedente':'fino a '+ymLbl(c.congEnd,1))}
  if(+c.arrD>0&&c.arrDEnd&&m<=c.arrDEnd)push('Arretrati a debito',-c.arrD*(1-a),'fx','fino a '+ymLbl(c.arrDEnd,1));
- if(m.slice(5)==='12'){const a3=aliqFor(m)/100;push('Tredicesima',((+c.stip||0)+(+c.altri||0)+inc)*(1-PV_FIX)*(1-a3)-(+c.rit||0),'tr',a3!==a?'aliquota '+Math.round(a3*100)+'% stimata':'')}
+ if(m.slice(5)==='12'){const a3=aliqFor(m)/100;const fl0=(+c.stip||0)+(+c.altri||0),pv=x=>r2(x*.088)+r2(x*.0035),pf=+c.prevT>0?r2(+c.prevT-((+c.acc||0)-(+c.opf||0)>0?r2(pv(fl0+(+c.acc||0)-(+c.opf||0))-pv(fl0)):0)):r2(fl0*PV_FIX),t13=r2(fl0-pf+inc*(1-PV_FIX));push('Tredicesima',r2(t13-r2(t13*a3)-(+c.rit||0)),'tr',a3!==a?'aliquota '+Math.round(a3*100)+'% stimata':'')}
  const a2=aliqFor(m)/100,wm=ymAdd(m,-S.pay.lag),A=monthAccPaid(wm);push('Accessorio di '+ymLbl(wm,1).toLowerCase(),accNet(A.L,a2),'ac',eur(A.lordo)+' € lordi'+(a2!==a?' · aliquota '+Math.round(a2*100)+'% stimata':''));
  if(ctrOn&&m===S.pay.ctr){const n=Math.max(0,(+m.slice(0,4)-2027)*12+(+m.slice(5))-1);push('Arretrati contratto 2025-27',(Q[4]+Q[3]*n)*(1-PV_FIX)*(1-a),'ar','importi sindacali, in attesa del DPR');tags.add('previsto')}
  if(m.slice(5)==='07'){const y=+m.slice(0,4)-1,F=payAgg(y+'-01-01',y+'-12-31','fesi');if(F.lordo>0){push('FESI '+y,F.lordo*(1-PV_ACC)*(1-a),'fe','importi FESI modificabili');tags.add('previsto')}}
  const note=m.slice(5)==='02'?'Possibile conguaglio fiscale dell\'anno precedente, non incluso':'';
- return{m,R,tot,A,tags,note,ver:S.pay.ver[m]}}
+ return{m,R,tot:r2(tot),A,tags,note,ver:S.pay.ver[m]}}
 const payNext=()=>{const t=new Date(),m=TODAY().slice(0,7),day=t.getDate(),lim=m.slice(5)==='12'?15:23;return day<=lim?m:ymAdd(m,1)};
 /* --- lettura locale del PDF NoiPA (pdf.js caricato solo su richiesta, nessun invio) --- */
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
@@ -3165,7 +3169,7 @@ function parseCedolino(lines){
  else{m=all.match(/Inquad\.?:?\s*([A-ZÀ-Ú .+0-9]+?)\s{1,}(Tipo|$)/m);if(m){const n=m[1].trim().toLowerCase(),q=QUAL.find(q=>q[1].toLowerCase()===n);if(q)r.qual=q[0]}}
  const ri=lines.findIndex(l=>/DATI RIEPILOGATIVI/i.test(l.t)),R=ri>=0?lines.slice(ri):lines;
  const first=(re,arr=R)=>{const l=arr.find(l=>re.test(l.t));if(!l)return null;const n=nums(l);return n.length?n[n.length-1].v:null};
- r.stip=first(/^Stipendio\b/);r.altri=first(/^Altri assegni\b/);r.acc=first(/^Assegni accessori\b/)??0;r.rit=first(/^Altre ritenute\b/)??0;r.arrD=first(/^Arretrati a debito\b/)??0;
+ r.stip=first(/^Stipendio\b/);r.altri=first(/^Altri assegni\b/);r.acc=first(/^Assegni accessori\b/)??0;r.rit=first(/^Altre ritenute\b/)??0;r.prevT=first(/^Previdenziali\b/)??0;r.arrD=first(/^Arretrati a debito\b/)??0;
  if(first(/^Arretrati a credito\b/))warn.push('arretrati a credito');if(first(/^Tredicesima\b/))warn.push('tredicesima');
  const ci=R.findIndex(l=>/^Conguagli fiscali/i.test(l.t));r.cong=0;
  if(ci>=0){const l=R.slice(ci+1).find(l=>/^Totale\b(?!\s*(netto)?:)/.test(l.t));if(l){nums(l).forEach(n=>{if(n.xe<.88)r.cong+=n.v;else warn.push('rimborsi o conguagli a credito')})}}
@@ -3248,7 +3252,7 @@ function payMainHtml(){const c=S.pay.cfg,mN=payNext(),m0=ymAdd(mN,PYOFF),B=[0,1,
  const colr={fx:'#378ADD',tr:'#1D9E75',ac:'#EF9F27',ar:'#7F77DD',fe:'#D4537E'};
  const card=(b,open)=>{const pos=b.R.filter(r=>r.v>0),sum=pos.reduce((t,r)=>t+r.v,0)||1,tg=b.tags.has('previsto')?'previsto':'stima';
   return `<div class="card py-b ${open?'open':''}" data-pym="${b.m}"><div class="py-bh"><div><b>${ymLbl(b.m)}</b><small class="mut">${b.m.slice(5)==='12'?'accredito verso il 15':'accredito verso il 23'} · accessorio di ${ymLbl(ymAdd(b.m,-S.pay.lag),1).toLowerCase()}</small></div>${b.ver?`<span class="py-k ok">verificato</span>`:`<span class="py-k ${tg==='previsto'?'wn':''}">${tg}</span>`}</div>
-  <div class="py-tot">${eur0(b.tot)} €</div>
+  <div class="py-tot">${eur(b.tot)} €</div>
   <div class="py-bar">${pos.map(r=>`<i style="width:${r.v/sum*100}%;background:${colr[r.cls]||'#888'}"></i>`).join('')}</div>
   <div class="py-det">${b.R.map(r=>`<div class="py-r"><span><i class="py-dot" style="background:${colr[r.cls]||'#888'}"></i>${esc(r.l)}${r.sub?`<small>${esc(r.sub)}</small>`:''}</span><b>${r.v<0?'−':''}${eur(Math.abs(r.v))}</b></div>`).join('')}
   ${b.A.L.length?`<div class="py-sub">${b.A.L.map(x=>`<div class="py-r s2"><span>${esc(x.l)} · ${x.k.startsWith('st')||x.k==='not'?fmtH(x.q):Math.round(x.q*100)/100} × ${eur(x.u)}${x.fr?' <em style="color:var(--mut)">imponibili</em>':x.tax?'':' <em>esente</em>'}</span><span>${x.fr?'−'+eur(x.tot*S.pay.cfg.aliq/100):eur(x.tot)}</span></div>`).join('')}</div>`:`<div class="mut s" style="margin-top:6px">Nessuna voce accessoria nel mese di riferimento.</div>`}
@@ -3290,6 +3294,7 @@ const PYF=[
  ['altri','Altri assegni','num','Pagina 1, «Competenze fisse» → «Altri assegni» (es. 625,54).'],
  ['acc','Assegni accessori','num','Pagina 1, «Competenze accessorie» → «Assegni accessori». Se non c\'è, scrivi 0.'],
  ['opf','di cui O.P. fuori sede','num','Pagina 2: somma le righe «ORD.PUBBL. F. SEDE». Se non ci sono, lascia 0.',1],
+ ['prevT','Ritenute previdenziali','num','Pagina 1, «Ritenute» → «Previdenziali» (es. 279,53). Serve a calcolare la tredicesima al centesimo.',1],
  ['rit','Altre ritenute','num','Pagina 1, «Ritenute» → «Altre ritenute» (di solito la quota sindacale). Se non c\'è, 0.'],
  ['cong','Conguagli (ritenute)','num','Pagina 1, «Conguagli fiscali e previdenziali» → «Totale», colonna Ritenute. Se non c\'è, 0.'],
  ['congEnd','Conguagli fino a','month','Pagina 2: la data «scad.» accanto alle addizionali (es. 11/2026).',1],
@@ -3366,7 +3371,7 @@ async function payVerifyMan(){const m0=payNext(),def=ymAdd(m0,-1);
  await ask.info(`${ymLbl(m)} verificato\nStimati ${eur(b.tot)} € · accreditati ${eur(net)} € · differenza ${d>=0?'+':'−'}${eur(Math.abs(d))} €.${Math.abs(d)>20?'\nSe la differenza resta alta anche nei prossimi mesi, aggiorna i dati del cedolino.':''}`)}
 function sidePay(){const el=$('#sidePay');if(!el)return;try{PYTAX=S.pay.cfg?payTaxProj():null}catch(e){PYTAX=null}
  if(!S.pay.cfg){el.innerHTML=`<div class="py-side"><span>💶 Buste paga</span><a href="#" data-gopay>Configura ›</a></div>`;return}
- try{const b=payBusta(payNext());el.innerHTML=`<div class="py-side"><span>💶 Busta di ${ymLbl(b.m).split(' ')[0].toLowerCase()}</span><b>≈ ${eur0(b.tot)} € <em>›</em></b></div>`}catch(e){el.innerHTML=''}}
+ try{const b=payBusta(payNext());el.innerHTML=`<div class="py-side"><span>💶 Busta di ${ymLbl(b.m).split(' ')[0].toLowerCase()}</span><b>≈ ${eur(b.tot)} € <em>›</em></b></div>`}catch(e){el.innerHTML=''}}
 document.addEventListener('click',async e=>{
  const g=e.target.closest('[data-gopay]');if(g){e.preventDefault();closeNav&&closeNav();PV=S.pay.cfg?(g.closest('#setHome')?'imp':'main'):'intro';PYFROM=g.closest('#setHome')&&S.pay.cfg?'set':null;return go('pay')}
  if(e.target.closest('#sidePayCard')&&!e.target.closest('a,button')){closeNav&&closeNav();PV='main';return go('pay')}
