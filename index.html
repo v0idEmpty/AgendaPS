@@ -3458,6 +3458,8 @@ let FER={per:'anno',max:6,f:'',t:'',edit:-1,use937:{},list:null,flt:'all',ord:'d
 const ferDay=ds=>{const d=DAYS.get(ds);if(d&&!d.auto)return isWork(d)?(ds<=TODAY()?'lock':'work'):'free';return plannedShift(ds)?(ds<=TODAY()?'lock':'work'):'free'};
 const ferAdd=(ds,n)=>{const d=parse(ds);d.setDate(d.getDate()+n);return iso(d)};
 function ferWin(){const t=TODAY(),y=+t.slice(0,4),m=+t.slice(5,7),tm=ferAdd(t,1),mx=(a,b)=>a>b?a:b;
+ if(FER.per==='ytd')return[tm,y+'-12-31','Resto del '+y];
+ if(FER.per==='next')return[(y+1)+'-01-01',(y+1)+'-12-31','Tutto il '+(y+1)];
  if(FER.per==='feste'){const Y=m===1&&+t.slice(8)<=6?y-1:y;return[mx(tm,Y+'-12-01'),(Y+1)+'-01-15','Feste '+Y+'/'+String(Y+1).slice(2)]}
  if(FER.per==='pasqua'){let e=easter(y);if(iso(e)<ferAdd(t,-2))e=easter(y+1);const Y=e.getFullYear();return[mx(tm,ferAdd(iso(e),-12)),Y+'-05-05','Pasqua e ponti di primavera '+Y]}
  if(FER.per==='estate'){const Y=t>y+'-09-20'?y+1:y;return[mx(tm,Y+'-06-01'),Y+'-09-30','Estate '+Y]}
@@ -3486,17 +3488,17 @@ function ferStrip(x,ed){const from=ferAdd(x.a,-2),to=ferAdd(x.b,2),cs=new Set(x.
  return out.join('')}
 function ferCard(x,i){const ed=FER.edit===i,y0=+x.a.slice(0,4),f9=f937Left(y0),u9=Math.min(FER.use937[i]||0,f9,x.cost.length),L=coLedger(new Map(x.cost.slice(u9).map(ds=>[ds,{...blank(ds,'co')}]))),okCo=L.over.length<=coLedger().over.length;
  const dl=d=>parse(d).toLocaleDateString('it-IT',{day:'numeric',month:'short'}),inc=md=>{for(let d=x.a;d<=x.b;d=ferAdd(d,1))if(d.slice(5)===md)return 1},ico=inc('12-25')||inc('01-01')?'🎄':x.cost.length<=2?'🌉':inc('08-15')?'☀️':'🏖️';
- return `<div class="ferC ${ed?'ed':''}" data-feri="${i}"><div class="ferH"><span class="fi">${ico}</span><div class="grow"><b>${dl(x.a)} → ${dl(x.b)}</b><small>${x.len} giorni liberi · ${x.cost.length} ${x.cost.length===1?'giorno':'giorni'} di ${u9?`937 (${u9}) e CO`:'CO'}</small></div><span class="fr" title="giorni liberi per ogni giorno di congedo">${String(Math.round(x.r*10)/10).replace('.',',')}<small>gg/CO</small></span></div>
+ return `<div class="ferC ${ed?'ed':''}" data-feri="${i}"><div class="ferH"><span class="fi">${ico}</span><div class="grow"><b>${dl(x.a)} → ${dl(x.b)}</b><small>Usi <b class="u">${x.cost.length} ${u9?`(${u9} di 937)`:'CO'}</b> e stai a casa <b class="u">${x.len} giorni</b></small></div><span class="fr" title="giorni liberi in più rispetto ai giorni di congedo usati">+${x.len-x.cost.length}<small>${x.len-x.cost.length===1?'giorno gratis':'giorni gratis'}</small></span></div>
  <div class="ferS">${ferStrip(x,ed)}</div>
  ${!okCo?'<div class="ferW">⚠ CO non sufficienti per questo periodo</div>':''}
  ${ed?`<div class="mut s" style="margin:6px 0">Tocca un giorno di turno per aggiungerlo o toglierlo. ${f9?`<label style="display:inline-flex;align-items:center;gap:6px;margin-left:4px">Usa 937 <select data-fer937="${i}" style="width:auto">${Array.from({length:Math.min(f9,x.cost.length)+1},(_,k)=>`<option value="${k}" ${k===u9?'selected':''}>${k}</option>`).join('')}</select></label>`:''}</div>`:''}
  <div class="ferA"><button data-feredit="${i}">${ed?'✓ Fatto':'✏️ Modifica'}</button><button class="pri" data-feradd="${i}" ${okCo?'':'disabled'}>＋ Al calendario</button></div></div>`}
-function renderFer(){const w=$('#ferWrap');if(!w)return;if(!FER.list)ferCompute();const[f,t,lbl]=ferWin(),C=ferCoLeft(),y=+TODAY().slice(0,4),f9=f937Left(y);
+function renderFer(){const w=$('#ferWrap');if(!w)return;if(mqMob?.matches)$('#mTitle').textContent='Ferie intelligenti';if(!FER.list)ferCompute();const[f,t,lbl]=ferWin(),C=ferCoLeft(),y=+TODAY().slice(0,4),f9=f937Left(y);
  const sec=(h,A,o)=>A.length?`<h4 class="py-h">${h}</h4>${A.map((x,k)=>ferCard(x,o+k)).join('')}`:'';
  w.innerHTML=`<style>
  #v-fer .ferTop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}#v-fer .ferTop div{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:10px 12px}#v-fer .ferTop small{display:block;font-size:11.5px;color:var(--mut)}#v-fer .ferTop b{font-size:20px;font-weight:600;color:var(--tx2)}#v-fer .ferTop em{display:block;font-style:normal;font-size:11px;color:var(--warn)}
  #v-fer .ferP{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}#v-fer .ferP .chip{flex:none}
- #v-fer .ferM{display:flex;align-items:center;gap:10px;margin:10px 0 4px;font-size:13.5px}#v-fer .ferM b{min-width:24px;text-align:center;font-size:16px}#v-fer .ferM button{width:34px;height:34px;border-radius:50%;padding:0}
+ #v-fer .ferX{display:flex;align-items:center;gap:10px;margin:10px 0 4px;font-size:13.5px}#v-fer .ferM b{min-width:24px;text-align:center;font-size:16px}#v-fer .ferM button{width:34px;height:34px;border-radius:50%;padding:0}
  #v-fer .ferC{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}#v-fer .ferC.ed{border-color:var(--acc)}
  #v-fer .ferH{display:flex;align-items:center;gap:10px}#v-fer .ferH .fi{font-size:22px}#v-fer .ferH b{display:block;font-size:15.5px;color:var(--tx2);font-weight:600}#v-fer .ferH small{color:var(--mut);font-size:12.5px}
  #v-fer .fr{text-align:center;background:var(--accSoft);color:var(--acc);border-radius:12px;padding:4px 8px;font-weight:700;font-size:16px;line-height:1.1}#v-fer .fr small{display:block;font-size:9.5px;font-weight:500}
@@ -3505,17 +3507,22 @@ function renderFer(){const w=$('#ferWrap');if(!w)return;if(!FER.list)ferCompute(
  #v-fer .fd.in{opacity:1}#v-fer .fd i{font-style:normal;font-size:9.5px}#v-fer .fd b{font-size:13.5px;font-weight:600;color:var(--tx2)}#v-fer .fd em{font-style:normal;font-size:9px;height:11px}
  #v-fer .fd.free.in{background:color-mix(in srgb,#1D9E75 22%,var(--surf));border-color:transparent}#v-fer .fd.co{background:#EF9F27;border-color:transparent;opacity:1}#v-fer .fd.co b,#v-fer .fd.co em,#v-fer .fd.co i{color:#202124}
  #v-fer .fd.hol b{color:#e5484d}#v-fer .fd[data-ferday]{cursor:pointer}#v-fer .ferC.ed .fd[data-ferday]{outline:1px dashed var(--acc);opacity:1}
- #v-fer .ferF{display:flex;gap:8px;margin:4px 0 6px;flex-wrap:wrap}#v-fer .ferF .seg{display:flex}#v-fer .ferF .seg button{font-size:12.5px;padding:6px 10px}#v-fer .ferA{display:flex;gap:8px}#v-fer .ferA button{flex:1;height:38px;border-radius:19px;font-size:13.5px}
+ #v-fer .ferCtl{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:10px;margin-bottom:10px}#v-fer .ferCtl label{display:flex;flex-direction:column;gap:3px;min-width:0}#v-fer .ferCtl span{font-size:11px;color:var(--mut);padding-left:2px}#v-fer .ferCtl select{width:100%;height:38px;border-radius:10px;font-size:13.5px}
+ #v-fer .stp{display:flex;align-items:center;justify-content:space-between;height:38px;border:1px solid var(--line);border-radius:10px;padding:0 4px}#v-fer .stp b{font-size:16px;color:var(--tx2)}#v-fer .stp button{width:30px;height:30px;border-radius:50%;padding:0;border:0;background:var(--surf2)}#v-fer .ferH small b.u{display:inline;font-size:inherit;font-weight:600;color:var(--tx2)}
+ #v-fer .fr{min-width:62px}#v-fer .ferA{display:flex;gap:8px}#v-fer .ferA button{flex:1;height:38px;border-radius:19px;font-size:13.5px}
  #v-fer .ferW{font-size:12.5px;color:var(--warn);margin-bottom:6px}#v-fer .ferLeg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin:4px 0 10px}#v-fer .ferLeg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
  </style>
- <div class="ferTop"><div><small>CO disponibili</small><b>${C.tot}</b>${C.exp?`<em>${C.exp.left} del ${C.exp.y} entro ${itD(C.exp.exp)}</em>`:''}</div><div><small>Festività 937</small><b>${f9}</b><em style="color:var(--mut)">entro il 31/12</em></div><div><small>Periodo</small><b style="font-size:13.5px;line-height:1.25;display:block;margin-top:3px">${esc(lbl)}</b></div></div>
- <div class="ferP">${[['anno','📅 12 mesi'],['feste','🎄 Feste'],['pasqua','🐣 Pasqua e primavera'],['estate','☀️ Estate'],['date','🗓 Date…']].map(([k,l])=>`<button class="chip ${FER.per===k?'on':''}" data-ferper="${k}">${l}</button>`).join('')}</div>
- ${FER.per==='date'?`<div class="row" style="margin-top:8px"><label class="grow"><span class="mut s">Dal</span><input type="date" id="ferF" value="${FER.f}"></label><label class="grow"><span class="mut s">Al</span><input type="date" id="ferT" value="${FER.t}"></label></div>`:''}
- <div class="ferM"><span class="grow">Al massimo <b>${FER.max}</b> giorni di CO</span><button data-fermax="-1" aria-label="Meno">−</button><button data-fermax="1" aria-label="Più">＋</button></div>
+ <div class="ferTop"><div><small>CO disponibili</small><b>${C.tot}</b>${C.exp?`<em>${C.exp.left} del ${C.exp.y} entro ${itD(C.exp.exp)}</em>`:''}</div><div><small>Festività 937</small><b>${f9}</b><em style="color:var(--mut)">entro il 31/12</em></div><div><small>Proposte</small><b>${FER.list.length}</b><em style="color:var(--mut)">${esc(lbl)}</em></div></div>
+ <div class="ferCtl">
+  <label><span>Periodo</span><select id="ferPer">${[['ytd','Resto del '+y],['next','Tutto il '+(y+1)],['anno','Prossimi 12 mesi'],['feste','Feste di Natale'],['pasqua','Pasqua e primavera'],['estate','Estate'],['date','Date a scelta…']].map(([k,l])=>`<option value="${k}" ${FER.per===k?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label><span>Mostra</span><select id="ferFlt">${[['all','Tutte le proposte'],['p','Solo ponti (1-2 CO)'],['l','Solo vacanze lunghe']].map(([k,l])=>`<option value="${k}" ${FER.flt===k?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label><span>Ordina</span><select id="ferOrd">${[['date','Dalla più vicina'],['r','Più convenienti']].map(([k,l])=>`<option value="${k}" ${FER.ord===k?'selected':''}>${l}</option>`).join('')}</select></label>
+  <label><span>CO al massimo</span><div class="stp"><button data-fermax="-1" aria-label="Meno">−</button><b>${FER.max}</b><button data-fermax="1" aria-label="Più">＋</button></div></label>
+ </div>
+ ${FER.per==='date'?`<div class="row" style="margin:-4px 0 10px"><label class="grow"><span class="mut s">Dal</span><input type="date" id="ferF" value="${FER.f}"></label><label class="grow"><span class="mut s">Al</span><input type="date" id="ferT" value="${FER.t}"></label></div>`:''}
  <div class="ferLeg"><span><i style="background:#EF9F27"></i>CO da prendere</span><span><i style="background:color-mix(in srgb,#1D9E75 40%,var(--surf))"></i>Già libero (riposo, festivo)</span><span><i style="background:var(--surf2);border:1px solid var(--line)"></i>Turno</span></div>
- <div class="ferF"><div class="seg">${[['all','Tutti'],['p','Ponti (1-2 CO)'],['l','Lunghi (3+ CO)']].map(([k,l])=>`<button data-ferflt="${k}" class="${FER.flt===k?'on':''}">${l}</button>`).join('')}</div><div class="seg">${[['date','📅 Data'],['r','⭐ Resa']].map(([k,l])=>`<button data-ferord="${k}" class="${FER.ord===k?'on':''}">${l}</button>`).join('')}</div></div>
- ${(()=>{let A=FER.list.filter(x=>FER.flt==='all'||(FER.flt==='p'?x.cost.length<=2:x.cost.length>=3));A=A.sort(FER.ord==='date'?(x,y)=>x.a.localeCompare(y.a)||x.cost.length-y.cost.length:(x,y)=>y.r-x.r||y.len-x.len);FER.shown=A;let mo='';
-  return `<div class="mut s" style="margin:2px 2px 8px">${A.length} proposte</div>`+A.map((x,i)=>{const m=x.a.slice(0,7),h=FER.ord==='date'&&m!==mo?`<h4 class="py-h">${ymLbl(m)}</h4>`:'';mo=m;return h+ferCard(x,i)}).join('')})()}
+  ${(()=>{let A=FER.list.filter(x=>FER.flt==='all'||(FER.flt==='p'?x.cost.length<=2:x.cost.length>=3));A=A.sort(FER.ord==='date'?(x,y)=>x.a.localeCompare(y.a)||x.cost.length-y.cost.length:(x,y)=>y.r-x.r||y.len-x.len);FER.shown=A;let mo='';
+  return A.map((x,i)=>{const m=x.a.slice(0,7),h=FER.ord==='date'&&m!==mo?`<h4 class="py-h">${ymLbl(m)}</h4>`:'';mo=m;return h+ferCard(x,i)}).join('')})()}
  ${!FER.list.length?'<div class="card mut s">Nessuna proposta in questo periodo con i turni attuali. Prova ad aumentare i giorni di CO o a cambiare periodo.</div>':''}
  <p class="mut s" style="margin:10px 2px">Le proposte usano i tuoi turni e le festività (anche locali, da ⚙️ Profilo). Un giorno di CO conta solo dove avresti lavorato. Le 937 si usano solo se lo scegli in «Modifica». I giorni già passati non vengono toccati.</p>`}
 const ferAll=()=>FER.shown||[];
@@ -3534,6 +3541,9 @@ $('#v-fer').addEventListener('click',async e=>{const t=e.target;
  const d=t.closest('[data-ferday]');if(d){const i=+d.closest('[data-feri]').dataset.feri,x=ferAll()[i],ds=d.dataset.ferday,c=new Set(x.cost);if(c.has(ds)){if(c.size<=1)return toast('Serve almeno un giorno');c.delete(ds)}else c.add(ds);
   const cost=[...c].sort(),r=ferRun(cost);if(!r)return toast('I giorni devono restare consecutivi (con riposi e festivi in mezzo)');Object.assign(x,r,{cost,r:r.len/cost.length});return renderFer()}});
 $('#v-fer').addEventListener('change',e=>{const t=e.target;if(t.id==='ferF'||t.id==='ferT'){FER[t.id==='ferF'?'f':'t']=t.value;FER.list=null;return renderFer()}
+ if(t.id==='ferPer'){FER.per=t.value;FER.list=null;FER.use937={};return renderFer()}
+ if(t.id==='ferFlt'){FER.flt=t.value;FER.edit=-1;FER.use937={};return renderFer()}
+ if(t.id==='ferOrd'){FER.ord=t.value;FER.edit=-1;FER.use937={};return renderFer()}
  if(t.dataset.fer937!=null){FER.use937[+t.dataset.fer937]=+t.value;return renderFer()}});
 function sideFer(){const el=$('#sideFer');if(!el)return;try{const C=ferCoLeft();el.innerHTML=`<div class="py-side"><span>🏖️ Ferie intelligenti</span><b>${C.tot} CO <em>›</em></b></div>`}catch(e){el.innerHTML=''}}
 document.addEventListener('click',e=>{if(e.target.closest('#sideFerCard')){closeNav&&closeNav();FER.list=null;go('fer')}});
