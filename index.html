@@ -3025,7 +3025,8 @@ const QUAL=[['MAG2','Agente',105.25,145.51,1863.16],['MAG1','Agente scelto',108.
 const QBY=k=>QUAL.find(q=>q[0]===k)||QUAL[0];
 const STRC=[['0000-00',[.10717,.12124,.13986]],['2024-01',[.1143,.12941,.14926]],['2027-01',[.12133,.13729,.15838]]];
 const PV_ACC=.0915,PV_FIX=.11645;
-const PAYIMP=()=>({nott:4.3,fest:14,ext:6,opS:13,opF:18.2,pres:6.63,cambio:10,bp:7,mp:22.26,mpEs:1});
+const PAYIMP=()=>({nott:4.3,fest:14,ext:6,opS:13,opF:18.2,pres:6.63,cambio:10,bp:7,mp:22.26,mp2:44.26,mpEs:1});
+const TRASF_ES=46.48;
 const bpSoglia=y=>y>=2026?10:y>=2020?8:5.29;
 const PAYDEF=()=>({cfg:null,lag:2,ctr:'2027-03',ver:{},imp:PAYIMP(),ind:{}});
 const grp=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
@@ -3061,7 +3062,8 @@ function payDay(d){
  if(d.op==='fuori')add('opf','Ordine pubblico fuori sede',1,P.opF,0);
  add('pres','Produttività collettiva (presenze)',1,P.pres,1,'fesi');
  if(isChange(d))add('cam','Cambio turno',1,P.cambio,1,'fesi');
- if(+d.mp>0)add('mp','Mancato pasto (missione)',+d.mp,+P.mp||0,P.mpEs?0:1);
+ if(+d.mp>0){const two=+d.mp>1,v=two?(+P.mp2||0):(+P.mp||0),k=two?'mp2':'mp1',l=two?'Mancato pasto · 2 pasti':'Mancato pasto · 1 pasto';
+  if(P.mpEs){add(k,l,1,Math.min(v,TRASF_ES),0);if(v>TRASF_ES)add(k+'x',l+' (oltre 46,48 €, tassato)',1,Math.round((v-TRASF_ES)*100)/100,1)}else add(k,l+' (nel comune, tassato)',1,v,1)}
  if((+d.buono||0)>1){const ex=Math.round(Math.max(0,2*(+P.bp||0)-bpSoglia(+d.date.slice(0,4)))*100)/100;if(ex>0)out.push({k:'bp2',l:'Secondo buono pasto (quota tassata)',q:1,u:ex,tax:1,dest:'busta',fr:1})}
  S.ind.forEach(i=>{if(i.rec==='month')return;const m=indPay(i);if(m.dest==='no'||!+m.eur)return;const v=indVal(d,i);if(v===undefined||v===''||v===false||v===0)return;
   add('i_'+i.id,i.name.replace(/\s*\(.*\)$/,''),i.type==='num'?(+v||0):1,+m.eur,m.tax?1:0,m.dest)});
@@ -3218,7 +3220,7 @@ function payImpHtml(){const P=S.pay.imp,c=S.pay.cfg,rt=strRates(TODAY().slice(0,
  <div class="card"><h4>Straordinario · ${esc(QBY(c?.qual)[1])}</h4>
  <div class="py-r"><span>Feriale</span><b>${eur(rt[0])} €/h</b></div><div class="py-r"><span>Notturno o festivo</span><b>${eur(rt[1])} €/h</b></div><div class="py-r"><span>Notturno e festivo</span><b>${eur(rt[2])} €/h</b></div>
  <div class="mut s" style="margin-top:6px">Calcolate dal parametro della qualifica (DPR 53/2025). Dal 2027 previste: ${rt27.map(eur).join(' · ')} €/h.</div></div>
- <div class="card"><h4>Indennità in busta</h4>${n('nott','Servizio notturno','€ per ora tra le 22 e le 6')}${n('fest','Servizio festivo','€ per domenica o festivo lavorato')}${n('ext','Servizi esterni','€ per turno')}${n('opS','O.P. in sede','€ per turno · tassata')}${n('opF','O.P. fuori sede','€ per turno · esente (26,00 con pernotto)')}${n('mp','Mancato pasto','€ per pasto (missione ≥ 8 ore; 2 pasti oltre 12)')}<label class="py-f in"><span><b>Mancato pasto esente</b><small>sì se la missione è fuori dal comune della sede</small></span><label class="swt"><input type="checkbox" data-pyc="mpEs" ${P.mpEs?'checked':''}><i></i></label></label>${n('bp','Valore buono pasto','€ · nei giorni con doppio buono la parte oltre la soglia esente (10 € dal 2026) è tassata')}</div>
+ <div class="card"><h4>Indennità in busta</h4>${n('nott','Servizio notturno','€ per ora tra le 22 e le 6')}${n('fest','Servizio festivo','€ per domenica o festivo lavorato')}${n('ext','Servizi esterni','€ per turno')}${n('opS','O.P. in sede','€ per turno · tassata')}${n('opF','O.P. fuori sede','€ per turno · esente (26,00 con pernotto)')}${n('mp','Mancato pasto · 1 pasto','€ · missione di almeno 8 ore')}${n('mp2','Mancato pasto · 2 pasti','€ in totale · missione oltre 12 ore')}<label class="py-f in"><span><b>Mancato pasto esente</b><small>Missione fuori dal comune della sede: esente fino a 46,48 € al giorno (art. 51 c. 5 TUIR). Nel comune è tassato.</small></span><label class="swt"><input type="checkbox" data-pyc="mpEs" ${P.mpEs?'checked':''}><i></i></label></label>${n('bp','Valore buono pasto','€ · nei giorni con doppio buono la parte oltre la soglia esente (10 € dal 2026) è tassata')}</div>
  <div class="card"><h4>FESI (pagato a luglio dell'anno dopo)</h4>${n('pres','Produttività collettiva','€ per giorno di presenza')}${n('cambio','Cambio turno','€ per cambio')}</div>
  <div class="card"><h4>Le tue indennità</h4>${S.ind.length?S.ind.map(i=>{const m=indPay(i);return `<div class="py-ind" data-pyind="${i.id}"><b>${esc(i.name)}</b><div class="row"><input inputmode="decimal" data-k="eur" value="${dec2(m.eur)}" style="width:84px"><select data-k="dest"><option value="busta" ${m.dest==='busta'?'selected':''}>in busta</option><option value="fesi" ${m.dest==='fesi'?'selected':''}>nel FESI</option><option value="no" ${m.dest==='no'?'selected':''}>non pagata</option></select><label class="swt"><input type="checkbox" data-k="tax" ${m.tax?'':'checked'}><i></i><span>esente</span></label></div><small class="mut">${i.rec==='month'?'€ al mese':i.type==='num'?'€ per unità inserita':'€ per giorno'}</small></div>`}).join(''):'<div class="mut s">Nessuna indennità configurata.</div>'}</div>
  <div class="card"><h4>Tempi</h4><label class="py-f in"><span><b>Ritardo accessorio</b><small>mesi tra lavoro e pagamento</small></span><input inputmode="numeric" data-pyx="lag" value="${S.pay.lag}"></label>
