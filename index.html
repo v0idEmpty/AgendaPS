@@ -554,6 +554,7 @@ button.wide{width:100%;border-radius:10px}
 .py-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.py-chips>*{font-size:11.5px;padding:3px 10px;border-radius:12px;background:var(--surf2);color:var(--mut);text-decoration:none}.py-chips a{color:var(--acc)}
 .py-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.py-nav button{font-size:12.5px;padding:6px 12px;border-radius:16px}.py-nav span{font-size:12px;color:var(--mut)}.py-nav a{color:var(--acc)}.py-jump{cursor:pointer}
 button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.kofi{text-align:center;margin:4px auto 24px;max-width:420px}.kofi p{font-size:12.5px;color:var(--mut);margin:0 0 8px}.kofi a{display:inline-block;padding:9px 18px;border-radius:20px;background:#FF5E5B;color:#fff;font-weight:600;font-size:14px;text-decoration:none}.kofi a:active{transform:scale(.97)}
 .py-side{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;color:var(--tx)}.py-side b{font-size:16px;font-weight:600;color:var(--tx2);font-variant-numeric:tabular-nums;white-space:nowrap}.py-side em{font-style:normal;color:var(--mut);font-weight:400;margin-left:2px}.py-side a{color:var(--acc);font-weight:600;text-decoration:none;white-space:nowrap}
 #ndNav nav button[data-v="pay"]{display:none}#ndSide #sidePayCard{padding:10px 12px!important}
 .askB{margin-top:8px;font-size:14.5px;color:var(--mut);line-height:1.45;white-space:pre-line}.askB.html{white-space:normal;max-height:62vh;overflow:auto}.askC{display:block;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--tx)}.askC b{display:block;font-weight:600;color:var(--tx2);font-size:14.5px}.askC small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}.stInfo h5{margin:10px 0 4px;font-size:13.5px;color:var(--tx)}.stInfo ul{margin:0;padding-left:18px}.stInfo li{margin:3px 0;font-size:13.5px}.stInfo .ok{color:var(--ok)}.stInfo .no{color:var(--bad)}.stInfo p{margin:10px 0 0;font-size:12.5px}.stLink{background:none;border:0;padding:0;margin-top:6px;color:var(--acc);font:inherit;font-size:13.5px;cursor:pointer;text-decoration:underline}.askF{margin-top:12px}.askF input{width:100%}
@@ -921,7 +922,8 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     <p class="mut" id="dbInfo" style="margin-top:8px"></p>
   </div>
   <p class="mut s" style="text-align:center;margin:6px 0 4px" id="verInfo"></p>
-  <p style="text-align:center;margin:0 0 20px"><button data-chkupd>🔄 Verifica aggiornamenti</button></p>
+  <p style="text-align:center;margin:0 0 10px"><button data-chkupd>🔄 Verifica aggiornamenti</button></p>
+  <div class="kofi"><p>Agenda PS è gratuita e senza pubblicità. Se ti è utile, puoi offrirmi un caffè.</p><a href="https://ko-fi.com/v0idempty" target="_blank" rel="noopener noreferrer" data-kofi>☕ Offrimi un caffè su Ko-fi</a></div>
 </div></section>
 </main>
 
@@ -3245,7 +3247,8 @@ function payGuideHtml(){const P=S.pay.imp,rt=strRates(TODAY().slice(0,7),S.pay.c
  ${sec('⚠️ Cosa la stima non può sapere',`<ul><li>Le <b>detrazioni di dicembre</b>, ricalcolate a fine anno (qualche decina di euro).</li>
  <li>Il <b>conguaglio di febbraio</b> e il <b>730</b>.</li>
  <li>La <b>defiscalizzazione</b> annuale e arretrati vari.</li>
- <li>Quando vengono pagati i <b>fogli di viaggio</b> e le ore del <b>basket</b>.</li></ul><p class="mut s">Le stime usano le regole NoiPA verificate su cedolini reali. Tutti i calcoli avvengono sul telefono.</p>`)}`}
+ <li>Quando vengono pagati i <b>fogli di viaggio</b> e le ore del <b>basket</b>.</li></ul><p class="mut s">Le stime usano le regole NoiPA verificate su cedolini reali. Tutti i calcoli avvengono sul telefono.</p>`)}
+ <p class="mut s" style="text-align:center;margin:14px 0 6px">Ti è utile? <a href="https://ko-fi.com/v0idempty" target="_blank" rel="noopener noreferrer" data-kofi style="color:var(--acc)">☕ Offrimi un caffè</a></p>`}
 
 let PYOFF=0;const ymDiff=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5)-+a.slice(5));
 function payMainHtml(){const c=S.pay.cfg,mN=payNext(),m0=ymAdd(mN,PYOFF),B=[0,1,2].map(i=>payBusta(ymAdd(m0,i)));
@@ -3426,6 +3429,7 @@ async function statsAsk(){if(LS.g('apsStats')!=null)return;
 document.addEventListener('change',async e=>{if(e.target.id!=='statsOn')return;const c=e.target;
  if(c.checked){c.checked=false;if(!await statsConsent())return toast('Nessuna statistica inviata');statsSet(true);toast('Statistiche anonime attive')}
  else{statsSet(false);toast('Statistiche disattivate: nessun dato viene più inviato')}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-kofi]'))um('kofi')});
 document.addEventListener('click',e=>{if(e.target.closest('#statsWhat'))ask('',{title:'📈 Cosa inviano le statistiche',html:STAT_INFO,info:true})});
 const STAT_KNOWN=new Set(Object.values(REPARTI).flatMap(r=>[...r.acts,...r.tags]).concat(ACTDEF));
 function statKind(d){const s=d.status||'';return !s||s==='lavoro'?'servizio':s==='riposo'||s==='festivo'?'riposo':s==='co'||s==='ferie'?'c.o.':['permesso','p104','psind','studio'].includes(s)?'permesso':['recupero','riposo_comp'].includes(s)?'recupero':'altra assenza'}
