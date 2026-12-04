@@ -554,7 +554,11 @@ button.wide{width:100%;border-radius:10px}
 .py-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.py-chips>*{font-size:11.5px;padding:3px 10px;border-radius:12px;background:var(--surf2);color:var(--mut);text-decoration:none}.py-chips a{color:var(--acc)}
 .py-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.py-nav button{font-size:12.5px;padding:6px 12px;border-radius:16px}.py-nav span{font-size:12px;color:var(--mut)}.py-nav a{color:var(--acc)}.py-jump{cursor:pointer}
 button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.kofi{text-align:center;margin:4px auto 24px;max-width:420px}.kofi p{font-size:12.5px;color:var(--mut);margin:0 0 8px}.kofi a{display:inline-block;padding:9px 18px;border-radius:20px;background:#FF5E5B;color:#fff;font-weight:600;font-size:14px;text-decoration:none}.kofi a:active{transform:scale(.97)}
+.about{max-width:460px;margin:8px auto 28px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surf)}
+.aboutH{display:flex;align-items:center;gap:12px}.aboutH img{border-radius:12px;flex:none}.aboutH b{display:block;font-size:16px;font-weight:600;color:var(--tx2)}.aboutH span{display:block;font-size:12px;color:var(--mut);margin-top:1px}
+.about p{font-size:12.5px;line-height:1.45;color:var(--mut);margin:12px 0}
+.aboutB{display:grid;grid-template-columns:1fr 1fr;gap:8px}.aboutB>*{display:flex;align-items:center;justify-content:center;gap:6px;height:42px;border-radius:21px;font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap;padding:0 10px}
+.aboutB button{border:1px solid var(--line);background:var(--surf2);color:var(--tx)}.aboutB a{background:#FF5E5B;color:#fff;border:0}.aboutB>*:active{transform:scale(.97)}
 .py-side{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;color:var(--tx)}.py-side b{font-size:16px;font-weight:600;color:var(--tx2);font-variant-numeric:tabular-nums;white-space:nowrap}.py-side em{font-style:normal;color:var(--mut);font-weight:400;margin-left:2px}.py-side a{color:var(--acc);font-weight:600;text-decoration:none;white-space:nowrap}
 #ndNav nav button[data-v="pay"]{display:none}#ndSide #sidePayCard{padding:10px 12px!important}
 .askB{margin-top:8px;font-size:14.5px;color:var(--mut);line-height:1.45;white-space:pre-line}.askB.html{white-space:normal;max-height:62vh;overflow:auto}.askC{display:block;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--tx)}.askC b{display:block;font-weight:600;color:var(--tx2);font-size:14.5px}.askC small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}.stInfo h5{margin:10px 0 4px;font-size:13.5px;color:var(--tx)}.stInfo ul{margin:0;padding-left:18px}.stInfo li{margin:3px 0;font-size:13.5px}.stInfo .ok{color:var(--ok)}.stInfo .no{color:var(--bad)}.stInfo p{margin:10px 0 0;font-size:12.5px}.stLink{background:none;border:0;padding:0;margin-top:6px;color:var(--acc);font:inherit;font-size:13.5px;cursor:pointer;text-decoration:underline}.askF{margin-top:12px}.askF input{width:100%}
@@ -921,9 +925,11 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     </div>
     <p class="mut" id="dbInfo" style="margin-top:8px"></p>
   </div>
-  <p class="mut s" style="text-align:center;margin:6px 0 4px" id="verInfo"></p>
-  <p style="text-align:center;margin:0 0 10px"><button data-chkupd>🔄 Verifica aggiornamenti</button></p>
-  <div class="kofi"><p>Agenda PS è gratuita e senza pubblicità. Se ti è utile, puoi offrirmi un caffè.</p><a href="https://ko-fi.com/v0idempty" target="_blank" rel="noopener noreferrer" data-kofi>☕ Offrimi un caffè su Ko-fi</a></div>
+  <div class="about">
+   <div class="aboutH"><img src="icons/icon-192.png" alt="" width="44" height="44"><div><b>Agenda PS</b><span id="verInfo"></span></div></div>
+   <p>Gratuita, senza pubblicità e con i dati solo sul tuo telefono. Se ti è utile, puoi offrirmi un caffè.</p>
+   <div class="aboutB"><button data-chkupd>🔄 Aggiornamenti</button><a href="https://ko-fi.com/v0idempty" target="_blank" rel="noopener noreferrer" data-kofi>☕ Offrimi un caffè</a></div>
+  </div>
 </div></section>
 </main>
 
@@ -3478,7 +3484,7 @@ async function load(){
 }
 (async()=>{
  document.body.classList.add('calmode'); $('#logoDay').textContent=new Date().getDate(); $('#hdrTodayN').textContent=new Date().getDate(); $('#ndDay').textContent=new Date().getDate(); $('#ndMon').textContent=new Date().toLocaleDateString('it-IT',{month:'short'}).replace('.','').toUpperCase(); $('#ndVer').textContent=APP_VERSION.startsWith('__')?'dev':'v'+APP_VERSION; $('#hVer').textContent=$('#ndVer').textContent; cur.setDate(1);
- $('#verInfo').textContent='Agenda PS '+verTxt(); document.title='Agenda PS'+(APP_VERSION.startsWith('__')?'':' v'+APP_VERSION);
+ $('#verInfo').textContent=verTxt(); document.title='Agenda PS'+(APP_VERSION.startsWith('__')?'':' v'+APP_VERSION);
  await DB.open();
  await FS.init();
  const th=await DB.getMeta('theme'); applyTheme(th||document.documentElement.dataset.theme);
