@@ -1197,7 +1197,7 @@ function migrate(s){
  s.shifts.forEach((x,i)=>x.color=x.color||dc[i%dc.length]);
  s.ind=(s.ind||[]).map(i=>({rec:'no',from:'',to:'',def:'',...i}));
  s.rules={...RULDEF,...(s.rules||{})};
- s.pay={...PAYDEF(),...(s.pay||{})};s.pay.imp={...PAYIMP(),...(s.pay.imp||{})};s.pay.ver=s.pay.ver||{};s.pay.ind=s.pay.ind||{};
+ s.pay={...PAYDEF(),...(s.pay||{})};s.pay.imp={...PAYIMP(),...(s.pay.imp||{})};if(!s.pay.v116){if(+s.pay.imp.mp===22.26)s.pay.imp.mp=30.55;if(+s.pay.imp.mp2===44.26)s.pay.imp.mp2=61.1;s.pay.v116=1}s.pay.ver=s.pay.ver||{};s.pay.ind=s.pay.ind||{};
  s.v=5; return s;
 }
 function allowFor(y,set=S){
@@ -1282,7 +1282,7 @@ function extras(d){
   if(d.p104h)r.push([col('flamingo'),'Perm. 104 '+fmtH(d.p104h)+PS('p104Pos')]);
   if(d.rec)r.push([C.pm,'Recupero '+fmtH(d.rec)]);
   if(d.studioh)r.push([col('blueberry'),'Perm. studio '+fmtH(d.studioh)+PS('studioPos')]);
-  if(d.op)r.push([C.ext,'Ordine pubblico '+(d.op==='fuori'?'fuori sede':'in sede')+(d.opNote?' ('+d.opNote+')':'')]);
+  if(d.op)r.push([C.ext,'Ordine pubblico '+(d.op==='fuoriP'?'fuori sede con pernotto':d.op==='fuori'?'fuori sede':'in sede')+(d.opNote?' ('+d.opNote+')':'')]);
   S.ind.forEach(i=>{if(i.rec!=='no')return;const v=indVal(d,i);if(v)r.push([C.ind,i.name+(v===true?'':': '+v)])});
  }
  (d.acts||[]).forEach(a=>r.push([actCol(a.t),(a.from?a.from+' ':'')+a.t+(a.txt?': '+a.txt:'')]));
@@ -1408,7 +1408,7 @@ function cellEvents(x){
   if(x.rec)ln.push([C.pm,'Recupero '+fmtH(x.rec)]);
   if(x.studioh)ln.push([col('blueberry'),'Studio '+fmtH(x.studioh)]);
   S.ind.forEach(i=>{if(i.cal&&i.rec!=='month'){const v=indVal(x,i);if(v)ln.push([C.ind,indIco(i.name)+' '+i.name.replace(/\s*\(.*\)$/,'')+(v===true?'':': '+v)])}});
-  if(x.op)ln.push([C.ext,'🛡 OP '+(x.op==='fuori'?'fuori sede':'in sede')+(x.opNote?': '+x.opNote:'')]);
+  if(x.op)ln.push([C.ext,'🛡 OP '+(x.op==='fuoriP'?'fuori sede (pern.)':x.op==='fuori'?'fuori sede':'in sede')+(x.opNote?': '+x.opNote:'')]);
   S.ind.forEach(i=>{if(i.rec==='no'&&!i.cal&&indVal(x,i))ln.push([C.ind,indIco(i.name)+' '+i.name])});
   (x.acts||[]).forEach(a=>ln.push([actCol(a.t),(a.from?a.from+' ':'')+ico(a.t)+' '+a.t+(a.txt?': '+a.txt:''),0,0,'att']));
   if(x.tags?.length)ln.push([C.tag,x.tags.map(t=>ico(t)+' '+t).join(', '),0,0,'att']);
@@ -1498,7 +1498,7 @@ function agItems(x){const it=[],A=(k,c,t,sub='')=>it.push({k,c,t,sub});
   if(spR(x))A('stra',C.sp,'📅 Programmato '+spR(x).replace(/,\s*/g,' · '),fmtH(spH(x)));
   const PK={pb:'pbPos',p104h:'p104Pos',sind:'sindPos',studioh:'studioPos'};const pm=[['pb','Perm. breve'],['p104h','104'],['sind','Sindacale'],['rec','Recupero'],['studioh','Studio']].filter(([k])=>+x[k]).map(([k,l])=>{const c=PK[k]&&permClock(x.ranges,x[k],x[PK[k]]==='in'?'in':'out');return l+' '+fmtH(+x[k])+(c&&c.t?` (${c.lab==='Entri alle'?'entrata':'uscita'} ${c.t})`:'')});if(pm.length)A('ass',C.pm,'⏳ '+pm.join(' · '));
   (x.trn||[]).forEach(id=>{const t=trnById(id);if(t)A('att',col(t.color),'🎯 '+t.name)});
-  const ind=[];if(x.op)ind.push('🛡 OP '+(x.op==='fuori'?'fuori sede':'in sede'));if(x.esterna)ind.push('🚓 Esterna');if(x.fdv)ind.push('🧾 F. viaggio');{const n=nightH(x);if(n)ind.push('🌙 Notturno '+fmtH(n))}
+  const ind=[];if(x.op)ind.push('🛡 OP '+(x.op==='fuoriP'?'fuori sede (pern.)':x.op==='fuori'?'fuori sede':'in sede'));if(x.esterna)ind.push('🚓 Esterna');if(x.fdv)ind.push('🧾 F. viaggio');{const n=nightH(x);if(n)ind.push('🌙 Notturno '+fmtH(n))}
   (S.ind||[]).forEach(i=>{if(i.rec==='month')return;const v=indVal(x,i);if(v)ind.push(indIco(i.name)+' '+i.name.replace(/\s*\(.*\)$/,'')+(v===true?'':': '+v))});
   if(ind.length)A('ind',C.ind,ind.join(' · '));
   if(x.tags?.length)A('att',C.tag,x.tags.map(t=>ico(t)+' '+t).join(' · '));
@@ -2079,7 +2079,7 @@ function actInfo(){const to=$('#eActTo')?.value,el=$('#eActInfo');if(!el)return;
  const n=[];eachDay(E.date,to,ds=>{if(ds!==E.date&&isWork(dayOf(ds)))n.push(ds)});el.textContent=`Copia su altri ${n.length} giorni di servizio`;$('#eActAdd').textContent=`Copia su ${n.length} giorni`}
 function renderOp(){const b=$('#eOpBox');if(!b)return;const on=!!E.op;$$('[data-opchip]').forEach(c=>c.classList.toggle('on',on));
  b.innerHTML=!on?'':`<div class="pbox" style="--c:${C.ext};margin:12px 0 0"><b>🛡 Ordine pubblico</b>
- ${on?`<div class="seg pseg"><button data-op="sede" class="${E.op==='sede'?'on':''}">In sede</button><button data-op="fuori" class="${E.op==='fuori'?'on':''}">Fuori sede</button></div>
+ ${on?`<div class="seg pseg"><button data-op="sede" class="${E.op==='sede'?'on':''}">In sede</button><button data-op="fuori" class="${E.op==='fuori'?'on':''}">Fuori sede</button><button data-op="fuoriP" class="${E.op==='fuoriP'?'on':''}">Fuori + pernotto</button></div>
  <input id="eOpNote" style="margin-top:8px" placeholder="Servizio / luogo (es. stadio, manifestazione)" value="${esc(E.opNote||'')}">
  <div class="row" style="margin-top:8px;flex-wrap:nowrap"><span class="mut s" style="flex:none">Fino al</span><input type="date" id="eOpTo" value="${E.date}" min="${E.date}" style="flex:1;width:auto;min-width:0"><button id="eOpApply" hidden>Applica</button></div>
  <div class="mut s" style="margin-top:4px">Nel riepilogo i giorni in sede e fuori sede sono contati a parte.</div>`:''}</div>`;renderInd()}
@@ -2582,7 +2582,7 @@ function compute(){
   return[i.name+(i.rec==='day'?' (ricorrente)':''),i.type==='num'?num(v.reduce((t,x)=>t+(+x||0),0))+' tot. ('+v.length+' gg)':v.length+' gg']});
  const k={rc:W.reduce((t,d)=>t+rcH(d),0),rcf:D.filter(d=>d.status==='riposo_comp').length,sp:W.reduce((t,d)=>t+spH(d),0),gg:W.length,ore:W.reduce((t,d)=>t+rangesH(d.ranges),0),stra:sum('stra'),bp:sum('buono'),bp2:W.filter(d=>d.buono>1).length,bp2ok:W.filter(d=>d.buono>1&&d.bp2ok).length,mp:W.reduce((t,d)=>t+(+d.mp||0),0),
   ext:W.filter(d=>d.esterna).length,ch:W.filter(isChange).length,fuori:W.filter(d=>!plannedShift(d.date)).length,fest:W.filter(d=>isHol(d.date)||parse(d.date).getDay()===0).length,not:W.reduce((t,d)=>t+nightH(d),0),fdv:W.filter(d=>d.fdv).length,req:W.filter(d=>d.stra>4&&!d.richiesta).length,nodesc:W.filter(d=>!d.note&&!(d.tags||[]).length&&d.date<=TODAY()).length};
- ind.unshift(['Ordine pubblico in sede',W.filter(d=>d.op==='sede').length+' gg'],['Ordine pubblico fuori sede',W.filter(d=>d.op==='fuori').length+' gg']);
+ ind.unshift(['Ordine pubblico in sede',W.filter(d=>d.op==='sede').length+' gg'],['Ordine pubblico fuori sede',W.filter(d=>d.op==='fuori').length+' gg'],['Ordine pubblico fuori sede con pernotto',W.filter(d=>d.op==='fuoriP').length+' gg']);
  const abs=[['Congedo ordinario (CO)',cnt('co')+' gg'],['Congedo straordinario (CS)',cnt('cs')+' gg'],['Festività soppresse 937',cnt('f937')+' gg'],
   ['Permessi (giornata)',cnt('permesso')+' gg'],['Permessi L.104 (giornata)',cnt('p104')+' gg'],['Permessi L.104 (ore)',fmtH(sum('p104h'))],['Permessi sindacali (giornata)',cnt('psind')+' gg ('+fmtH(D.filter(d=>d.status==='psind').reduce((t,d)=>t+psindH(d.date),0))+')'],['Riposi compensativi',cnt('riposo_comp')+' gg'],['Recuperi (giornata)',cnt('recupero')+' gg'],['Donazioni sangue',cnt('sangue')+' gg'],['Congedo per esami (in CS)',cnt('esami')+' gg'],['Permesso studio (giornata)',cnt('studio')+' gg'],['Permesso studio (ore)',fmtH(sum('studioh'))],['Congedo nascita figlio',cnt('nascita')+' gg'],['Paternità obbligatoria',cnt('paternita')+' gg'],['CS per trasferimento',cnt('trasferimento')+' gg'],['CS per matrimonio',cnt('matrimonio')+' gg'],
   ['Permesso breve',fmtH(sum('pb'))],['Permesso sindacale (orario)',fmtH(sum('sind'))],['Ore recuperate',fmtH(sum('rec'))]].filter(r=>!/^0( gg|h$)/.test(r[1]));
@@ -3075,7 +3075,7 @@ const QUAL=[['MAG2','Agente',105.25,145.51,1863.16],['MAG1','Agente scelto',108.
 const QBY=k=>QUAL.find(q=>q[0]===k)||QUAL[0];
 const STRC=[['0000-00',[.10717,.12124,.13986]],['2024-01',[.1143,.12941,.14926]],['2027-01',[.12133,.13729,.15838]]];
 const PV_ACC=.0915,PV_FIX=.11645;
-const PAYIMP=()=>({nott:4.3,fest:14,ext:6,opS:13,opF:18.2,pres:6.63,cambio:10,bp:7,mp:22.26,mp2:44.26,mpEs:1});
+const PAYIMP=()=>({nott:4.3,fest:14,ext:6,opS:13,opF:18.2,opFP:26,pres:6.63,cambio:10,bp:7,mp:30.55,mp2:61.1,mpEs:1});
 const TRASF_ES=46.48;
 const bpSoglia=y=>y>=2026?10:y>=2020?8:5.29;
 const PAYDEF=()=>({cfg:null,lag:2,ctr:'2027-03',ver:{},imp:PAYIMP(),ind:{},strCap:0,strPaid:{},annual:null});
@@ -3111,7 +3111,7 @@ function payDay(d){
  if(isFestD(d.date))add('fes','Servizio festivo',1,P.fest);
  if(d.esterna)add('ext','Servizi esterni',1,P.ext);
  if(d.op==='sede')add('ops','Ordine pubblico in sede',1,P.opS);
- if(d.op==='fuori')add('opf','Ordine pubblico fuori sede',1,P.opF,0);
+ if(d.op==='fuori')add('opf','Ordine pubblico fuori sede',1,P.opF,0);if(d.op==='fuoriP')add('opfp','Ordine pubblico fuori sede con pernotto',1,+P.opFP||26,0);
  add('pres','Produttività collettiva (presenze)',1,P.pres,1,'fesi');
  if(isChange(d))add('cam','Cambio turno',1,P.cambio,1,'fesi');
  if(+d.mp>0){const two=+d.mp>1,v=two?(+P.mp2||0):(+P.mp||0),k=two?'mp2':'mp1',l=two?'Mancato pasto · 2 pasti':'Mancato pasto · 1 pasto';
@@ -3143,7 +3143,7 @@ function accNetSep(L,a){let lt=0,es=0,fr=0;L.forEach(x=>{if(x.fr)fr+=x.tot;else 
 const accNet=(L,a)=>{let lt=0,es=0,fr=0;L.forEach(x=>{if(x.fr)fr+=x.tot;else if(x.tax)lt+=x.tot;else es+=x.tot});return accNetX(lt,es,fr,a)};
 function payBase(){const c=S.pay.cfg,a=c.aliq/100,op=+c.opf||0;return r2((+c.netto||0)-accNetX((+c.acc||0)-op,op,0,a)+(+c.cong||0)+r2((+c.arrD||0)*(1-a)))}
 const congOn=(m,c)=>c.cong>0&&c.congEnd&&(m<=c.congEnd||(c.congEnd.slice(5)==='11'&&m.slice(5)<='11'));
-const CMPK=[[/STRAORDINARIO DIURNO/i,'st1'],[/NOTTURNO E FESTIVO/i,'st3'],[/STRAORDINARIO NOTTURNO O FESTIVO/i,'st2'],[/SERVIZIO NOTTURNO/i,'not'],[/SERVIZIO FESTIVO/i,'fes'],[/SERVIZI ESTERNI/i,'ext'],[/ORD\.?\s*PUBBL\.?\s*IN SEDE/i,'ops'],[/ORD\.?\s*PUBBL\.?\s*F/i,'opf']];
+const CMPK=[[/STRAORDINARIO DIURNO/i,'st1'],[/NOTTURNO E FESTIVO/i,'st3'],[/STRAORDINARIO NOTTURNO O FESTIVO/i,'st2'],[/SERVIZIO NOTTURNO/i,'not'],[/SERVIZIO FESTIVO/i,'fes'],[/SERVIZI ESTERNI/i,'ext'],[/ORD\.?\s*PUBBL\.?\s*IN SEDE/i,'ops'],[/ORD\.?\s*PUBBL\.?\s*F.*(INTER|PERN)/i,'opfp'],[/ORD\.?\s*PUBBL\.?\s*F/i,'opf']];
 function payCmpHtml(b){return b.W.map(w=>payCmpOne(b,w)).join('')+(b.W.length?'':payCmpOne(b,''))}
 function payCmpOne(b,wm){const A=wm?monthAcc(wm):{L:[]},ci=(b.ver.items||[]).filter(x=>!wm||x.rif===wm||!b.W.includes(x.rif)),rows=[],seen=new Set();
  const fq=(k,q)=>k.startsWith('st')||k==='not'?fmtH(q):String(Math.round(q*100)/100).replace('.',',');
@@ -3257,8 +3257,8 @@ function payGuideHtml(){const P=S.pay.imp,rt=strRates(TODAY().slice(0,7),S.pay.c
  <li><b>Servizio notturno</b>: ${eur(P.nott)} € per ogni ora tra le 22 e le 6.</li>
  <li><b>Servizio festivo</b>: ${eur(P.fest)} € se lavori di domenica o in una festività (anche quelle locali, se le hai aggiunte in Impostazioni → Profilo).</li>
  <li><b>Servizi esterni</b>: ${eur(P.ext)} € a turno.</li>
- <li><b>Ordine pubblico</b>: in sede ${eur(P.opS)} € lordi (tassato), fuori sede ${eur(P.opF)} € (esente: lordo = netto).</li>
- <li><b>Mancato pasto</b> in missione: ${eur(P.mp)} € (1 pasto), ${eur(P.mp2)} € (2 pasti); esente fuori dal comune della sede.</li>
+ <li><b>Ordine pubblico</b>: in sede ${eur(P.opS)} € lordi (tassato), fuori sede ${eur(P.opF)} € senza pernotto, ${eur(+P.opFP||26)} € con pernotto (esenti: lordo = netto).</li>
+ <li><b>Mancato pasto</b> in missione: ${eur(P.mp)} € (1 pasto, missione di almeno 8 ore), ${eur(P.mp2)} € (2 pasti, oltre 12 ore), importi del DPR 57/2022; esente fuori dal comune della sede.</li>
  <li><b>Le tue indennità</b>: secondo come le imposti in ⚙️ (in busta, nel FESI o non pagate).</li></ul>`)}
  ${sec('🧮 Tasse e contributi',`<ul><li>Sull'accessorio si pagano i <b>contributi (9,15%)</b> e poi l'<b>IRPEF all'aliquota massima</b> che leggi in fondo al cedolino. Con aliquota 23%, di 100 € lordi ne restano circa 70 netti.</li>
  <li>Scaglioni IRPEF 2026: <b>23%</b> fino a 28.000 €, <b>33%</b> fino a 50.000 €, <b>43%</b> oltre. Quando l'«Imponibile AC» si avvicina a 28.000 € l'accessorio rende meno.</li>
@@ -3377,7 +3377,7 @@ function payImpHtml(){const P=S.pay.imp,c=S.pay.cfg,rt=strRates(TODAY().slice(0,
  <div class="card"><h4>Straordinario · ${esc(QBY(c?.qual)[1])}</h4>
  <div class="py-r"><span>Feriale</span><b>${eur(rt[0])} €/h</b></div><div class="py-r"><span>Notturno o festivo</span><b>${eur(rt[1])} €/h</b></div><div class="py-r"><span>Notturno e festivo</span><b>${eur(rt[2])} €/h</b></div>
  <div class="mut s" style="margin-top:6px">Calcolate dal parametro della qualifica (DPR 53/2025). Dal 2027 previste: ${rt27.map(eur).join(' · ')} €/h.</div></div>
- <div class="card"><h4>Indennità in busta</h4>${n('nott','Servizio notturno','€ per ora tra le 22 e le 6')}${n('fest','Servizio festivo','€ per domenica o festivo lavorato')}${n('ext','Servizi esterni','€ per turno')}${n('opS','O.P. in sede','€ per turno · tassata')}${n('opF','O.P. fuori sede','€ per turno · esente (26,00 con pernotto)')}${n('mp','Mancato pasto · 1 pasto','€ · missione di almeno 8 ore')}${n('mp2','Mancato pasto · 2 pasti','€ in totale · missione oltre 12 ore')}<label class="py-f in"><span><b>Mancato pasto esente</b><small>Missione fuori dal comune della sede: esente fino a 46,48 € al giorno (art. 51 c. 5 TUIR). Nel comune è tassato.</small></span><label class="swt"><input type="checkbox" data-pyc="mpEs" ${P.mpEs?'checked':''}><i></i></label></label>${n('bp','Valore buono pasto','€ · nei giorni con doppio buono la parte oltre la soglia esente (10 € dal 2026) è tassata')}</div>
+ <div class="card"><h4>Indennità in busta</h4>${n('nott','Servizio notturno','€ per ora tra le 22 e le 6')}${n('fest','Servizio festivo','€ per domenica o festivo lavorato')}${n('ext','Servizi esterni','€ per turno')}${n('opS','O.P. in sede','€ per turno · tassata')}${n('opF','O.P. fuori sede','€ per turno senza pernotto · esente')}${n('opFP','O.P. fuori sede con pernotto','€ per giorno · esente')}${n('mp','Mancato pasto · 1 pasto','€ · missione di almeno 8 ore')}${n('mp2','Mancato pasto · 2 pasti','€ in totale · missione oltre 12 ore')}<label class="py-f in"><span><b>Mancato pasto esente</b><small>Missione fuori dal comune della sede: esente fino a 46,48 € al giorno (art. 51 c. 5 TUIR). Nel comune è tassato.</small></span><label class="swt"><input type="checkbox" data-pyc="mpEs" ${P.mpEs?'checked':''}><i></i></label></label>${n('bp','Valore buono pasto','€ · nei giorni con doppio buono la parte oltre la soglia esente (10 € dal 2026) è tassata')}</div>
  <div class="card"><h4>Indennità annuali (pagate l'anno dopo)</h4><div class="mut s" style="margin:-2px 0 6px">Es. indennità di specialità e progetti speciali. Metti l'importo lordo dell'ultimo anno e il mese in cui arriva.</div><div id="pyAnn">${payAnnual().map((x,i)=>payAnnRow(x,i)).join('')}</div><button data-pyannadd style="margin-top:8px">＋ Aggiungi voce annuale</button></div>
  <div class="card"><h4>FESI (pagato a luglio dell'anno dopo)</h4>${n('pres','Produttività collettiva','€ per giorno di presenza')}${n('cambio','Cambio turno','€ per cambio')}</div>
  <div class="card"><h4>Le tue indennità</h4>${S.ind.length?S.ind.map(i=>{const m=indPay(i);return `<div class="py-ind" data-pyind="${i.id}"><b>${esc(i.name)}</b><div class="row"><input inputmode="decimal" data-k="eur" value="${dec2(m.eur)}" style="width:84px"><select data-k="dest"><option value="busta" ${m.dest==='busta'?'selected':''}>in busta</option><option value="fesi" ${m.dest==='fesi'?'selected':''}>nel FESI</option><option value="no" ${m.dest==='no'?'selected':''}>non pagata</option></select><label class="swt"><input type="checkbox" data-k="tax" ${m.tax?'':'checked'}><i></i><span>esente</span></label></div><small class="mut">${i.rec==='month'?'€ al mese':i.type==='num'?'€ per unità inserita':'€ per giorno'}</small></div>`}).join(''):'<div class="mut s">Nessuna indennità configurata.</div>'}</div>
