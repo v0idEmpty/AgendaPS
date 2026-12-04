@@ -564,7 +564,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .aboutB{display:grid;grid-template-columns:1fr 1fr;gap:8px}.aboutB>*{display:flex;align-items:center;justify-content:center;gap:6px;height:38px;border-radius:19px;font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap;padding:0 10px}
 .aboutB button{border:1px solid var(--line);background:var(--surf2);color:var(--tx)}.aboutB a{background:#FF5E5B;color:#fff;border:0}.aboutB>*:active{transform:scale(.97)}
 .py-side{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;color:var(--tx)}.py-side b{font-size:16px;font-weight:600;color:var(--tx2);font-variant-numeric:tabular-nums;white-space:nowrap}.py-side em{font-style:normal;color:var(--mut);font-weight:400;margin-left:2px}.py-side a{color:var(--acc);font-weight:600;text-decoration:none;white-space:nowrap}
-#ndNav nav button[data-v="pay"]{display:none}#ndSide #sidePayCard{padding:10px 12px!important}
+#ndNav nav button[data-v="pay"],#ndNav nav button[data-v="fer"]{display:none}#ndSide #sideFerCard{padding:10px 12px!important}#ndSide #sidePayCard{padding:10px 12px!important}
 .askB{margin-top:8px;font-size:14.5px;color:var(--mut);line-height:1.45;white-space:pre-line}.askB.html{white-space:normal;max-height:62vh;overflow:auto}.askC{display:block;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--tx)}.askC b{display:block;font-weight:600;color:var(--tx2);font-size:14.5px}.askC small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}.stInfo h5{margin:10px 0 4px;font-size:13.5px;color:var(--tx)}.stInfo ul{margin:0;padding-left:18px}.stInfo li{margin:3px 0;font-size:13.5px}.stInfo .ok{color:var(--ok)}.stInfo .no{color:var(--bad)}.stInfo p{margin:10px 0 0;font-size:12.5px}.stLink{background:none;border:0;padding:0;margin-top:6px;color:var(--acc);font:inherit;font-size:13.5px;cursor:pointer;text-decoration:underline}.askF{margin-top:12px}.askF input{width:100%}
 .askA{display:flex;flex-direction:column-reverse;gap:8px;margin-top:18px}.askA button{width:100%;padding:12px;border-radius:12px;font-size:15px;font-weight:500}.askA .askNo{border:1px solid var(--line);background:none}.askA .askOk.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
 @media (min-width:600px){.askA{flex-direction:row;justify-content:flex-end}.askA button{width:auto;padding:9px 18px}}
@@ -697,6 +697,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   <button data-v="cal" class="on"><span>📅</span>Calendario</button>
   <button data-v="sum"><span>📊</span>Riepilogo</button>
   <button data-v="pay"><span>💶</span>Buste paga</button>
+  <button data-v="fer"><span>🏖️</span>Ferie</button>
   <button data-v="find"><span>🔎</span>Cerca</button>
   <button data-v="set"><span>⚙️</span>Impostazioni</button>
 </nav>
@@ -720,6 +721,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     <div class="sideCard todayCard" id="sideToday"></div>
     <div class="sideCard"><h4 id="sbTitle"></h4><div id="sideBal"></div></div>
     <div class="sideCard" id="sidePayCard" style="cursor:pointer" title="Apri le buste paga"><div id="sidePay"></div></div>
+    <div class="sideCard" id="sideFerCard" style="cursor:pointer" title="Ferie intelligenti"><div id="sideFer"></div></div>
     <div class="sideCard" id="sideTrnCard" style="cursor:pointer" title="Apri le giornate di aggiornamento"><h4 id="stTitle"></h4><div id="sideTrn"></div></div>
   </aside>
   <div>
@@ -772,6 +774,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 <!-- BUSTE PAGA -->
 <section class="view" id="v-pay"><div class="setwrap" id="payWrap"></div></section>
+<section class="view" id="v-fer"><div class="setwrap" id="ferWrap"></div></section>
 
 <!-- CERCA -->
 <section class="view" id="v-find"><div class="setwrap">
@@ -1215,10 +1218,11 @@ const trnById=id=>S.trainings.find(t=>t.id===id);
 function planFor(ds,set=S){const p=[...set.plans].sort((a,b)=>a.from.localeCompare(b.from));let r=p[0];for(const x of p)if(x.from<=ds)r=x;return r}
 function rotShift(ds,set=S){
  const p=planFor(ds,set); if(!p)return null;
+ if(p.seq&&p.seq.length){const n=p.seq.length,k=Math.round((parse(ds)-parse(p.cAnchor||p.from))/864e5);return p.seq[((k%n)+n)%n]||null}
  const w=Math.round((monday(parse(ds))-monday(parse(p.anchor)))/6048e5), i=((w%p.weeks)+p.weeks)%p.weeks;
  return (p.rotation[i]||[])[(parse(ds).getDay()+6)%7]||null;
 }
-const plannedShift=(ds,set=S)=>isHol(ds,set)?null:rotShift(ds,set);
+const plannedShift=(ds,set=S)=>isHol(ds,set)&&!planFor(ds,set)?.seq?.length?null:rotShift(ds,set);
 const blank=(ds,status)=>({date:ds,status,shiftId:'',ranges:'',buono:0,stra:0,esterna:false,cambio:false,cambioNote:'',tags:[],note:'',ind:{},pb:0,sind:0,rec:0,trn:[],seRanges:'',ctAuto:false,buonoMan:false,ctType:'uff',acts:[],calNote:'',calColor:'',fdv:false,richiesta:false,events:[],p104h:0,pbPos:'out',sindPos:'out',p104Pos:'out',studioh:0,studioPos:'out',op:''});
 function dayOf(ds,set=S){
  const r=DAYS.get(ds); if(r) return r;
@@ -1810,7 +1814,7 @@ function openWelcome(){
 async function welcomeSave(){const n=$('#wName').value.trim();if(!n)return $('#wName').focus();S.userName=n;S.header=$('#wHdr').value.trim();{const k=$('#wRep')?.value,r=REPARTI[k];if(r){S.reparto=k;S.tags=[...r.tags];S.actTypes=[...r.acts]}}await DB.setMeta('settings',S);T=structuredClone(S);openShifts(true);return;$('#modal').classList.remove('open','drawer');refresh();toast(`Ciao ${n}! 👋`)}
 let emptyDismissed=false;
 function renderEmpty(){
- const noPlan=!S.plans.some(p=>p.rotation.some(w=>w.some(Boolean)));
+ const noPlan=!S.plans.some(p=>p.rotation.some(w=>w.some(Boolean))||(p.seq||[]).some(Boolean));
  if(!S.userName||noPlan){$('#emptyBanner').innerHTML=`<div class="card" style="border-color:var(--acc);background:var(--accSoft);margin-bottom:10px"><b style="font-weight:500;color:var(--tx2)">👋 Configura Agenda PS</b><p class="mut" style="margin-top:4px">Pochi passi: il tuo nome, i tuoi turni settimanali e la protezione dei dati. Poi il calendario si compila da solo.</p><div class="row" style="margin-top:10px"><button class="pri" id="ebSetup">Inizia la configurazione</button><button id="ebRestore2">⬆ Ho già un backup</button></div></div>`;$('#ebSetup').onclick=()=>S.userName?openShifts(true):openWelcome();$('#ebRestore2').onclick=()=>$('#bkFile').click();return}
  const empty=![...DAYS.values()].some(d=>!d.auto)&&!FS.ok&&!emptyDismissed;
  $('#emptyBanner').innerHTML=!empty?'':`<div class="card" style="border-color:var(--acc);background:var(--accSoft);margin-bottom:10px">
@@ -1822,7 +1826,7 @@ function renderEmpty(){
  $('#ebRestore').onclick=()=>$('#bkFile').click();
  $('#ebClose').onclick=()=>{emptyDismissed=true;renderEmpty()};
 }
-function renderSide(y){renderSide_0(y);sideLayout();sidePay()}
+function renderSide(y){renderSide_0(y);sideLayout();sidePay();sideFer()}
 function sideLayout(){const t=$$('#sideBal>.prog'),n=t.length;if(!n)return;const rows=Math.ceil(n/4),base=Math.floor(n/rows),ex=n%rows;let i=0;for(let r=0;r<rows;r++){const c=base+(r<ex?1:0);for(let k=0;k<c&&i<n;k++,i++)t[i].style.gridColumn=`span ${12/c}`}}
 function renderSide_0(y){
  const u=usage(y),a=allowFor(y),L=pbLedger(),TD=trnDates(y),LC=coLedger(),PU=usage(y,null,TOMORROW());a.co+=coCarry(y,LC);
@@ -2208,33 +2212,55 @@ function syncModal(){
 let SW=null;
 function swLoad(){const m=monday(parse(SW.from));SW.grid=[0,1].map(w=>DOW.map((_,i)=>{const d=new Date(m);d.setDate(d.getDate()+w*7+i);return rotShift(iso(d))||''}))}
 function openShifts(onb){
- MODE='shifts'; const p=planFor(TODAY()); SW={from:iso(monday(new Date())),over:true,alt:(p?.weeks||2)>1,onb:onb===true,shifts:structuredClone(S.shifts)}; swLoad(); swRender(); $('#modal').classList.remove('drawer');$('#modal').classList.add('open');if(SW.onb)$('#modal').classList.add('full');
+ MODE='shifts'; const p=planFor(TODAY()); SW={from:iso(monday(new Date())),over:true,alt:(p?.weeks||2)>1,onb:onb===true,shifts:structuredClone(S.shifts)}; swLoad();
+ if(p?.seq?.length){const n=p.seq.length,k=Math.round((parse(TODAY())-parse(p.cAnchor||p.from))/864e5);SW.cyc=[...p.seq];SW.from=TODAY();SW.cpos=((k%n)+n)%n} swRender(); $('#modal').classList.remove('drawer');$('#modal').classList.add('open');if(SW.onb)$('#modal').classList.add('full');
 }
 const swSh=id=>SW.shifts.find(s=>s.id===id);
+const SWPRE=[
+ {k:'corta',l:'Settimana corta con rientri',sh:[['8-14','08:00-14:00','lavender',0],['Rientro','08:00-14:00, 14:30-17:30','banana',1]],wk:[[0,1,0,1,0,null,null]]},
+ {k:'corta7',l:'Corta senza rientri (7-14:12)',sh:[['7-14:12','07:00-14:12','lavender',0]],wk:[[0,0,0,0,0,null,null]]},
+ {k:'lunga',l:'Settimana lunga (lun-sab)',sh:[['8-14','08:00-14:00','lavender',0]],wk:[[0,0,0,0,0,0,null]]},
+ {k:'alt',l:'Alternata A/B con rientri',sh:[['9-15','09:00-15:00','lavender',0],['7-13','07:00-13:00','basil',0],['7-13 + rientro','07:00-13:00, 14:00-17:00','banana',1]],wk:[[0,0,0,0,0,null,null],[1,2,1,2,1,null,null]]},
+ {k:'terza',l:'In terza',sh:[['Pomeriggio','13:00-19:00','banana',0],['Mattina','07:00-13:00','lavender',0],['Sera','19:00-24:00','grape',0]],cyc:[0,1,2,null]},
+ {k:'q19',l:'In quinta 19-01',sh:[['Sera 19-01','19:00-01:00','grape',0],['Pomeriggio','13:00-19:00','banana',0],['Mattina','07:00-13:00','lavender',0],['Notte 01-07','01:00-07:00','graphite',0]],cyc:[0,1,2,3,null]},
+ {k:'q18',l:'In quinta 18-24',sh:[['Sera 18-24','18:00-24:00','grape',0],['Pomeriggio 12-18','12:00-18:00','banana',0],['Mattina 06-12','06:00-12:00','lavender',0],['Notte 00-06','00:00-06:00','graphite',0]],cyc:[0,1,2,3,null]}];
+function swPreset(k){const P=SWPRE.find(x=>x.k===k);if(!P)return;const ids=P.sh.map(([n,r,c,b])=>{const ex=SW.shifts.find(s=>s.ranges.replace(/\s/g,'')===r.replace(/\s/g,''));if(ex)return ex.id;const id=uid();SW.shifts.push({id,name:n,short:n,ranges:r,buono:!!b,color:c});return id});
+ if(P.cyc){SW.cyc=P.cyc.map(i=>i==null?'':ids[i]);SW.cpos=0;if(SW.from<TODAY())SW.from=TODAY()}else{SW.cyc=null;SW.alt=P.wk.length>1;SW.grid=[0,1].map(w=>(P.wk[w]||P.wk[0]).map(i=>i==null?'':ids[i]))}
+ swRender();toast('Modello applicato: controlla orari e schema')}
+function swCycHtml(){const n=SW.cyc.length,cp=Math.min(SW.cpos||0,n-1),sh=id=>swSh(id),ids=SW.cyc;
+ const pv=Array.from({length:14},(_,i)=>{const d=parse(SW.from);d.setDate(d.getDate()+i);const x=sh(ids[(cp+i)%n]);return `<div>${d.getDate()}/${d.getMonth()+1}<b style="background:${x?col(x.color):'transparent'};color:${x?(LIGHT.has(x.color)?'#202124':'#fff'):'var(--mut)'}">${x?esc(x.short||x.name):'Rip.'}</b></div>`}).join('');
+ return `<p class="mut">Tocca un giorno del ciclo per cambiare turno. <label style="display:inline-flex;align-items:center;gap:6px">Giorni del ciclo <select id="swN" style="width:auto">${Array.from({length:11},(_,i)=>i+2).map(v=>`<option ${v===n?'selected':''}>${v}</option>`).join('')}</select></label></p>
+ <div class="swcy">${ids.map((id,i)=>{const x=sh(id);return `<div><div class="n">Giorno ${i+1}</div><button class="swc" data-c="${i}" style="width:100%;${x?`background:${col(x.color)};color:${LIGHT.has(x.color)?'#202124':'#fff'};border-color:transparent`:''}">${x?esc(x.short||x.name):'Riposo'}</button></div>`}).join('')}</div>
+ <label class="row" style="margin-top:10px;gap:8px"><span class="mut s grow">Il giorno «Dal» (${itD(SW.from)}) per te è il</span><select id="swPos" style="width:auto">${ids.map((_,i)=>`<option value="${i}" ${i===cp?'selected':''}>giorno ${i+1}</option>`).join('')}</select></label>
+ <div class="mut s" style="margin-top:8px">Anteprima delle prossime due settimane:</div><div class="swpv">${pv}</div>`}
 function swRender(){
  const m=monday(parse(SW.from)), wk=w=>{const d=new Date(m);d.setDate(d.getDate()+w*7);const e=new Date(d);e.setDate(e.getDate()+6);return `${d.getDate()}/${d.getMonth()+1} – ${e.getDate()}/${e.getMonth()+1}`};
  const cell=(w,i)=>{const sh=swSh(SW.grid[w][i]);return `<button class="swc" data-w="${w}" data-i="${i}" style="${sh?`background:${col(sh.color)};color:${LIGHT.has(sh.color)?'#202124':'#fff'};border-color:transparent`:''}">${sh?esc(sh.short||sh.name):'Riposo'}</button>`};
  const rows=SW.alt?[0,1]:[0];
  $('#sheet').innerHTML=`${SW.onb?'<div class="mut s">Passo 2 di 3</div>':''}<div class="row"><h3 class="grow" style="text-transform:none">${SW.onb?'I tuoi turni':'Imposta i turni'}</h3><button class="ico" data-x>✕</button></div>
- <div class="sect" style="margin-top:6px"><span>1 · Orari dei turni</span><a href="#" id="swAddSh">+ turno</a></div>
+ <div class="sect" style="margin-top:6px"><span>Modelli pronti</span></div>
+ <div class="swpre">${SWPRE.map(x=>`<button class="chip" data-swp="${x.k}">${x.l}</button>`).join('')}</div>
+ <p class="mut s" style="margin:4px 0 0">Riempie orari e schema: poi puoi modificare tutto.</p>
+ <div class="sect" style="margin-top:12px"><span>1 · Orari dei turni</span><a href="#" id="swAddSh">+ turno</a></div>
  <div id="swShifts">${SW.shifts.map((s,i)=>`<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><i style="width:12px;height:12px;border-radius:50%;background:${col(s.color)};flex:none"></i>
   <input data-sh="${i}" data-k="name" value="${esc(s.name)}" style="width:110px;flex:none" placeholder="Nome">
   <input data-sh="${i}" data-k="ranges" value="${esc(s.ranges)}" style="flex:1;min-width:0" placeholder="08:00-14:00, 14:30-17:30">
   <label class="row" style="gap:4px;flex:none;font-size:12px" title="Buono pasto automatico"><input type="checkbox" data-sh="${i}" data-k="buono" ${s.buono?'checked':''} style="width:16px;height:16px">🍽</label></div>`).join('')}</div>
  <p class="mut s">Più fasce separate da virgola (es. il rientro). 🍽 = buono pasto automatico.</p>
- <div class="sect"><span>2 · Schema settimanale</span></div>
- <p class="mut">Tocca un giorno per cambiare turno (${SW.shifts.map(s=>esc(s.short||s.name)).join(' → ')} → Riposo).</p>
+ <div class="sect"><span>2 · Schema</span></div>
+ <div class="seg" style="display:flex;margin-bottom:10px"><button data-swm="w" class="${SW.cyc?'':'on'}" style="flex:1">Settimanale</button><button data-swm="c" class="${SW.cyc?'on':''}" style="flex:1">A ciclo (terza, quinta…)</button></div>
+ <p class="mut" ${SW.cyc?'hidden':''}>Tocca un giorno per cambiare turno (${SW.shifts.map(s=>esc(s.short||s.name)).join(' → ')} → Riposo).</p>
  <div class="row" style="margin-top:12px;align-items:flex-end">
   <label class="grow"><span class="mut s">Dal</span><input type="date" id="swFrom" value="${SW.from}"></label>
   <label class="grow"><span class="mut s">Al <em style="font-style:normal">(facoltativo)</em></span><input type="date" id="swTo" value="${SW.to||''}" min="${SW.from}"></label></div>
- <div class="row" style="margin-top:8px"><label class="tgl"><input type="checkbox" id="swAlt" ${SW.alt?'checked':''}> Settimane alternate A/B</label></div>
+  <div class="row" style="margin-top:8px;${SW.cyc?'display:none':''}"><label class="tgl"><input type="checkbox" id="swAlt" ${SW.alt?'checked':''}> Settimane alternate A/B</label></div>
  <div class="row" style="margin-top:6px;gap:6px"><span class="mut s">Rapido:</span><button class="chip" data-swq="today">Oggi</button><button class="chip" data-swq="mon">Lunedì di questa settimana</button><button class="chip" data-swq="jan">1° gennaio ${new Date().getFullYear()}</button><button class="chip" data-swq="jan1">1° gennaio ${new Date().getFullYear()+1}</button><button class="chip" data-swq="month">Solo un mese</button>${SW.to?'<button class="chip" data-swq="noto">Senza fine</button>':''}</div>
- <p class="mut s" style="margin-top:6px">Vale dal <b>${parse(SW.from).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>${SW.to?` al <b>${parse(SW.to).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>; dal giorno dopo tornano i turni di prima`:''}${parse(SW.from).getDay()!==1?' (a metà settimana: i giorni prima restano come sono)':''}. Le settimane si contano sempre da lunedì a domenica.</p>
- <style>.swg{display:grid;grid-template-columns:92px repeat(7,1fr);gap:4px;margin-top:14px;align-items:center}.swg .h{font-size:11px;color:var(--mut);text-align:center;font-weight:500}.swc{padding:10px 2px;border-radius:8px;font-size:12px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swg .wl{font-size:12px;color:var(--tx2);font-weight:500;line-height:1.2}@media(max-width:600px){.swg{grid-template-columns:62px repeat(7,1fr)}.swc{font-size:10px;padding:9px 0}}</style>
- <div class="swg"><span></span>${DOW.map(d=>`<span class="h">${d}</span>`).join('')}
+ <p class="mut s" style="margin-top:6px">Vale dal <b>${parse(SW.from).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>${SW.to?` al <b>${parse(SW.to).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>; dal giorno dopo tornano i turni di prima`:''}${!SW.cyc&&parse(SW.from).getDay()!==1?' (a metà settimana: i giorni prima restano come sono)':''}${SW.cyc?'.':'. Le settimane si contano sempre da lunedì a domenica.'}</p>
+ <style>.swpre{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.swpre .chip{font-size:12.5px}.swcy{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;margin-top:8px}.swcy .n{font-size:10.5px;color:var(--mut);text-align:center;margin-bottom:2px}.swpv{display:flex;gap:4px;overflow-x:auto;margin-top:10px;padding-bottom:4px}.swpv div{flex:none;width:44px;text-align:center;font-size:10.5px;border-radius:8px;padding:4px 0;background:var(--surf2);color:var(--mut)}.swpv div b{display:block;font-size:11px;color:#fff;border-radius:6px;margin:3px 3px 0;padding:2px 0;white-space:nowrap;overflow:hidden}.swg{display:grid;grid-template-columns:92px repeat(7,1fr);gap:4px;margin-top:14px;align-items:center}.swg .h{font-size:11px;color:var(--mut);text-align:center;font-weight:500}.swc{padding:10px 2px;border-radius:8px;font-size:12px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.swg .wl{font-size:12px;color:var(--tx2);font-weight:500;line-height:1.2}@media(max-width:600px){.swg{grid-template-columns:62px repeat(7,1fr)}.swc{font-size:10px;padding:9px 0}}</style>
+ ${SW.cyc?swCycHtml():''}<div ${SW.cyc?'hidden':''}><div class="swg"><span></span>${DOW.map(d=>`<span class="h">${d}</span>`).join('')}
  ${rows.map(w=>`<span class="wl">${SW.alt?(w?'Sett. B':'Sett. A'):'Ogni sett.'}<br><span class="mut s">${wk(w)}</span></span>${DOW.map((_,i)=>cell(w,i)).join('')}`).join('')}</div>
- ${SW.alt?`<div class="row" style="margin-top:12px"><span class="mut s grow">La settimana che contiene la data scelta (${wk(0)}) è la <b>A</b>. Se per te è una settimana B:</span><button id="swSwap">⇄ Inverti A e B</button></div>`:''}
- <p class="mut s" style="margin-top:12px">${SW.alt?'Dopo la settimana B si ricomincia con la A, e così via.':'Lo stesso schema ogni settimana.'} I giorni già registrati a mano non vengono toccati; quelli passati compilati in automatico vengono ricalcolati.</p>
+ </div>${!SW.cyc&&SW.alt?`<div class="row" style="margin-top:12px"><span class="mut s grow">La settimana che contiene la data scelta (${wk(0)}) è la <b>A</b>. Se per te è una settimana B:</span><button id="swSwap">⇄ Inverti A e B</button></div>`:''}
+ <p class="mut s" style="margin-top:12px">${SW.cyc?'Il ciclo si ripete senza interruzioni, anche nei fine settimana e nei festivi.':SW.alt?'Dopo la settimana B si ricomincia con la A, e così via.':'Lo stesso schema ogni settimana.'} I giorni già registrati a mano non vengono toccati; quelli passati compilati in automatico vengono ricalcolati.</p>
  ${(()=>{const n=[...DAYS.values()].filter(d=>!d.auto&&d.date>=SW.from&&(!SW.to||d.date<=SW.to)).length;return n?`<label class="tgl" style="margin-top:10px"><input type="checkbox" id="swOver" ${SW.over?'checked':''}> <span><b>Sovrascrivi i ${n} giorni già salvati</b> da questa data (consigliato): il turno segue il nuovo schema, note e attività restano. Gli orari scritti a mano (es. perquisizioni) non vengono toccati.</span></label>`:''})()}
  <div class="foot"><span class="grow"></span><button data-x>${SW.onb?'Salta':'Annulla'}</button><button class="pri" data-swsave>${SW.onb?'Avanti →':'Applica'}</button></div>`;
 }
@@ -2244,7 +2270,7 @@ async function swSave(){
  const inR=ds=>ds>=from&&(!to||ds<=to), later=S.plans.filter(p=>p.from>from&&(!to||p.from<=to));
  if(later.length&&!await ask(`Esistono ${later.length} pianificazioni successive (dal ${later.map(p=>itD(p.from)).join(', ')})${to?' dentro il periodo':''}: verranno sostituite. Continuare?`))return;
  let resume=null,nx='';if(to){const d=parse(to);d.setDate(d.getDate()+1);nx=iso(d);const r=planFor(nx);if(r&&!S.plans.some(p=>p.from===nx))resume={...structuredClone(r),id:uid(),from:nx}}
- S.plans=S.plans.filter(p=>p.from<from||(to&&p.from>to)); S.plans.push({id:uid(),from,anchor:iso(monday(parse(from))),weeks:rot.length,rotation:rot});if(resume)S.plans.push(resume);
+ S.plans=S.plans.filter(p=>p.from<from||(to&&p.from>to)); S.plans.push(SW.cyc?{id:uid(),from,anchor:iso(monday(parse(from))),weeks:1,rotation:[[null,null,null,null,null,null,null]],seq:SW.cyc.map(x=>x||null),cAnchor:(()=>{const d=parse(from);d.setDate(d.getDate()-(SW.cpos||0));return iso(d)})()}:{id:uid(),from,anchor:iso(monday(parse(from))),weeks:rot.length,rotation:rot});if(resume)S.plans.push(resume);
  if(from<S.since)S.since=from;
  await DB.setMeta('settings',S);
  const oldSh=structuredClone(T.shifts||S.shifts), keys=[...DAYS.values()].filter(d=>d.auto&&inR(d.date)).map(d=>d.date);
@@ -2396,6 +2422,9 @@ $('#sheet').addEventListener('click',async e=>{
  if(MODE==='shifts'){
   const q=t.closest('[data-swq]');if(q){const y=new Date().getFullYear(),k=q.dataset.swq;if(k==='noto'){SW.to='';swRender();return}if(k==='month'){const d=parse(SW.from);SW.from=iso(new Date(d.getFullYear(),d.getMonth(),1));SW.to=iso(new Date(d.getFullYear(),d.getMonth()+1,0));swRender();return}SW.from=k==='today'?TODAY():k==='mon'?iso(monday(new Date())):k==='jan'?`${y}-01-01`:`${y+1}-01-01`;swRender();return}
   if(t.closest('#swAddSh')){e.preventDefault();const cols=['lavender','banana','flamingo','basil','grape'];SW.shifts.push({id:uid(),name:'',ranges:'',buono:false,short:'',color:cols[SW.shifts.length%cols.length]});swRender();return}
+  const pr=t.closest('[data-swp]');if(pr){swPreset(pr.dataset.swp);return}
+  const sm=t.closest('[data-swm]');if(sm){if(sm.dataset.swm==='c'){if(!SW.cyc){SW.cyc=SW.shifts.filter(s=>s.name.trim()).slice(0,4).map(s=>s.id).concat(['']);SW.cpos=0}}else SW.cyc=null;swRender();return}
+  const cc=t.closest('.swc[data-c]');if(cc){const i=+cc.dataset.c,ids=[...SW.shifts.filter(s=>s.name.trim()).map(s=>s.id),''],k=ids.indexOf(SW.cyc[i]);SW.cyc[i]=ids[(k+1)%ids.length];swRender();return}
   const c=t.closest('.swc');if(c){const w=+c.dataset.w,i=+c.dataset.i,ids=[...SW.shifts.filter(s=>s.name.trim()).map(s=>s.id),''],k=ids.indexOf(SW.grid[w][i]);SW.grid[w][i]=ids[(k+1)%ids.length];swRender();return}
   if(t.closest('#swSwap')){SW.grid=[SW.grid[1],SW.grid[0]];swRender();return}
   if(t.closest('[data-swsave]'))return swSave();
@@ -2479,6 +2508,8 @@ $('#sheet').addEventListener('change',e=>{
  if(MODE==='bulk')return bulkPrev();
  if(MODE==='shifts'){const sh=e.target.dataset?.sh;if(sh!=null){const x=SW.shifts[+sh];x[e.target.dataset.k]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(e.target.dataset.k==='name')x.short=e.target.value.trim();swRender();return}
  if(e.target.id==='swOver'){SW.over=e.target.checked;return}
+ if(e.target.id==='swN'){const n=+e.target.value;while(SW.cyc.length<n)SW.cyc.push('');SW.cyc=SW.cyc.slice(0,n);SW.cpos=Math.min(SW.cpos||0,n-1);swRender();return}
+ if(e.target.id==='swPos'){SW.cpos=+e.target.value;swRender();return}
  if(e.target.id==='swFrom'&&e.target.value){SW.from=e.target.value;if(SW.to&&SW.to<SW.from)SW.to=''}if(e.target.id==='swTo'){SW.to=e.target.value&&e.target.value>=SW.from?e.target.value:''}if(e.target.id==='swAlt'){SW.alt=e.target.checked;if(!SW.alt)SW.grid=[SW.grid[0],SW.grid[0].slice()]}swRender();return}
  if(MODE!=='day')return;
  if(['perqPause','perqExt','perqStart'].includes(e.target.id)){if(e.target.id==='perqStart')$$('#ePerq [data-perqset]').forEach(b=>b.classList.toggle('on',b.dataset.perqset===e.target.value));return perqApply()}
@@ -2873,6 +2904,7 @@ function renderSet(){
 }
 function renderRot(){
  const p=T.plans[selPlan],n=+$('#nWeeks').value;
+ if(p.seq&&p.seq.length){$('#rot').innerHTML=`<tr><td class="mut s" style="padding:8px">Schema a ciclo di ${p.seq.length} giorni (${p.seq.map(x=>{const h=T.shifts.find(s=>s.id===x);return h?esc(h.short||h.name):'Riposo'}).join(' → ')}). Per modificarlo usa «Imposta turni (modo semplice)».</td></tr>`;return}
  while(p.rotation.length<n)p.rotation.push([null,null,null,null,null,null,null]);
  const opt=v=>`<option value="">Riposo</option>`+T.shifts.map(s=>`<option value="${s.id}" ${v===s.id?'selected':''}>${esc(s.short||s.name)}</option>`).join('');
  $('#rot').innerHTML='<tr><th></th>'+DOW.map(d=>`<th class="mut">${d}</th>`).join('')+'</tr>'+
@@ -3421,6 +3453,88 @@ async function payVerifyMan(){const m0=payNext(),def=ymAdd(m0,-1);
  S.pay.ver[m]={...(S.pay.ver[m]||{}),net,ore:o==null||String(o).trim()===''?null:pyNum(o)};await paySave();um('buste',{azione:'verifica'});
  const d=net-b.tot;renderPay();renderSide(cur.getFullYear());
  await ask.info(`${ymLbl(m)} verificato\nStimati ${eur(b.tot)} € · accreditati ${eur(net)} € · differenza ${d>=0?'+':'−'}${eur(Math.abs(d))} €.${Math.abs(d)>20?'\nSe la differenza resta alta anche nei prossimi mesi, aggiorna i dati del cedolino.':''}`)}
+/* ===== Ferie intelligenti ===== */
+let FER={per:'feste',max:6,f:'',t:'',edit:-1,use937:{},list:null};
+const ferDay=ds=>{const d=DAYS.get(ds);if(d&&!d.auto)return isWork(d)?(ds<=TODAY()?'lock':'work'):'free';return plannedShift(ds)?(ds<=TODAY()?'lock':'work'):'free'};
+const ferAdd=(ds,n)=>{const d=parse(ds);d.setDate(d.getDate()+n);return iso(d)};
+function ferWin(){const t=TODAY(),y=+t.slice(0,4),m=+t.slice(5,7),tm=ferAdd(t,1),mx=(a,b)=>a>b?a:b;
+ if(FER.per==='feste'){const Y=m===1&&+t.slice(8)<=6?y-1:y;return[mx(tm,Y+'-12-01'),(Y+1)+'-01-15','Feste '+Y+'/'+String(Y+1).slice(2)]}
+ if(FER.per==='pasqua'){let e=easter(y);if(iso(e)<ferAdd(t,-2))e=easter(y+1);const Y=e.getFullYear();return[mx(tm,ferAdd(iso(e),-12)),Y+'-05-05','Pasqua e ponti di primavera '+Y]}
+ if(FER.per==='estate'){const Y=t>y+'-09-20'?y+1:y;return[mx(tm,Y+'-06-01'),Y+'-09-30','Estate '+Y]}
+ if(FER.per==='date'&&FER.f&&FER.t&&FER.t>=FER.f)return[mx(tm,FER.f),FER.t,'Dal '+itD(FER.f)+' al '+itD(FER.t)];
+ return[tm,ferAdd(t,365),'Prossimi 12 mesi']}
+function ferRun(cost){/* giorni liberi consecutivi attorno a una scelta di giorni di CO */
+ const S2=new Set(cost),ok=ds=>S2.has(ds)||ferDay(ds)==='free',a0=[...cost].sort()[0],b0=[...cost].sort().pop();
+ let a=a0,b=b0;for(let ds=a0;ds<=b0;ds=ferAdd(ds,1))if(!ok(ds))return null;
+ for(let i=0;i<40&&ok(ferAdd(a,-1));i++)a=ferAdd(a,-1);for(let i=0;i<40&&ok(ferAdd(b,1));i++)b=ferAdd(b,1);
+ return{a,b,len:Math.round((parse(b)-parse(a))/864e5)+1}}
+function ferCompute(){const[f,t]=ferWin(),max=Math.max(1,FER.max),seen=new Map();
+ const D=[];for(let ds=f;ds<=t;ds=ferAdd(ds,1))D.push(ds);
+ for(let i=0;i<D.length;i++){if(ferDay(D[i])!=='work')continue;const cost=[];
+  for(let j=i;j<D.length&&j<i+45;j++){const k=ferDay(D[j]);if(k==='lock')break;if(k==='work'){cost.push(D[j]);if(cost.length>max)break;
+   const r=ferRun(cost);if(!r)break;if(r.len-cost.length<2)continue;const key=r.a+r.b,o=seen.get(key);if(!o||o.cost.length>cost.length)seen.set(key,{...r,cost:[...cost]})}}}
+ const all=[...seen.values()].map(x=>({...x,r:x.len/x.cost.length}));
+ const ov=(x,y)=>!(x.b<y.a||y.b<x.a);
+ const ponti=all.filter(x=>x.cost.length<=2&&x.r>=2.5&&(()=>{for(let d=x.a;d<=x.b;d=ferAdd(d,1))if(isHol(d))return 1})()).sort((x,y)=>y.r-x.r||y.len-x.len),P=[];for(const x of ponti){if(P.length>=6)break;if(!P.some(y=>ov(x,y)))P.push(x)}
+ const lunghi=all.filter(x=>x.cost.length>=3).sort((x,y)=>y.len-x.len||x.cost.length-y.cost.length),L=[];
+ for(let c=3;c<=max;c++){const b=all.filter(x=>x.cost.length===c).sort((x,y)=>y.len-x.len)[0];if(b&&(!L.length||b.len>L[L.length-1].len))L.push(b)}
+ const L2=L.sort((x,y)=>y.r-x.r).slice(0,5);
+ FER.list={P,L:L2};FER.edit=-1}
+function ferCoLeft(){const L=coLedger(),t=TODAY(),cy=+t.slice(0,4);const ok=L.b.filter(b=>b.exp>=t&&b.y<=cy);return{tot:ok.reduce((s,b)=>s+Math.max(0,b.left),0),exp:ok.filter(b=>b.y<cy&&b.left>0).sort((a,b)=>a.exp.localeCompare(b.exp))[0]}}
+function f937Left(y){return Math.max(0,(+allowFor(y).f937||0)-(+usage(y).f937||0))}
+function ferStrip(x,ed){const from=ferAdd(x.a,-2),to=ferAdd(x.b,2),cs=new Set(x.cost),out=[];
+ for(let ds=from;ds<=to;ds=ferAdd(ds,1)){const d=parse(ds),k=cs.has(ds)?'co':ferDay(ds),hol=isHol(ds),inr=ds>=x.a&&ds<=x.b;
+  out.push(`<button class="fd ${k} ${inr?'in':''} ${hol?'hol':''}" ${ed&&(k==='work'||k==='co')?`data-ferday="${ds}"`:'disabled'} title="${itD(ds)}${hol?' · '+esc(holName(ds)):''}"><i>${'DLMMGVS'[d.getDay()]}</i><b>${d.getDate()}</b><em>${k==='co'?'CO':hol?'🎉':k==='free'?'':k==='lock'?'·':'turno'}</em></button>`)}
+ return out.join('')}
+function ferCard(x,i){const ed=FER.edit===i,y0=+x.a.slice(0,4),f9=f937Left(y0),u9=Math.min(FER.use937[i]||0,f9,x.cost.length),L=coLedger(new Map(x.cost.slice(u9).map(ds=>[ds,{...blank(ds,'co')}]))),okCo=L.over.length<=coLedger().over.length;
+ const dl=d=>parse(d).toLocaleDateString('it-IT',{day:'numeric',month:'short'}),ico=x.cost.length<=2?'🌉':(x.a.slice(5,7)==='12'||x.a.slice(5,7)==='01')?'🎄':'🏖️';
+ return `<div class="ferC ${ed?'ed':''}" data-feri="${i}"><div class="ferH"><span class="fi">${ico}</span><div class="grow"><b>${dl(x.a)} → ${dl(x.b)}</b><small>${x.len} giorni liberi · ${x.cost.length} ${x.cost.length===1?'giorno':'giorni'} di ${u9?`937 (${u9}) e CO`:'CO'}</small></div><span class="fr" title="giorni liberi per ogni giorno di congedo">${String(Math.round(x.r*10)/10).replace('.',',')}<small>gg/CO</small></span></div>
+ <div class="ferS">${ferStrip(x,ed)}</div>
+ ${!okCo?'<div class="ferW">⚠ CO non sufficienti per questo periodo</div>':''}
+ ${ed?`<div class="mut s" style="margin:6px 0">Tocca un giorno di turno per aggiungerlo o toglierlo. ${f9?`<label style="display:inline-flex;align-items:center;gap:6px;margin-left:4px">Usa 937 <select data-fer937="${i}" style="width:auto">${Array.from({length:Math.min(f9,x.cost.length)+1},(_,k)=>`<option value="${k}" ${k===u9?'selected':''}>${k}</option>`).join('')}</select></label>`:''}</div>`:''}
+ <div class="ferA"><button data-feredit="${i}">${ed?'✓ Fatto':'✏️ Modifica'}</button><button class="pri" data-feradd="${i}" ${okCo?'':'disabled'}>＋ Al calendario</button></div></div>`}
+function renderFer(){const w=$('#ferWrap');if(!w)return;if(!FER.list)ferCompute();const[f,t,lbl]=ferWin(),C=ferCoLeft(),y=+TODAY().slice(0,4),f9=f937Left(y);
+ const sec=(h,A,o)=>A.length?`<h4 class="py-h">${h}</h4>${A.map((x,k)=>ferCard(x,o+k)).join('')}`:'';
+ w.innerHTML=`<style>
+ #v-fer .ferTop{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}#v-fer .ferTop div{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:10px 12px}#v-fer .ferTop small{display:block;font-size:11.5px;color:var(--mut)}#v-fer .ferTop b{font-size:20px;font-weight:600;color:var(--tx2)}#v-fer .ferTop em{display:block;font-style:normal;font-size:11px;color:var(--warn)}
+ #v-fer .ferP{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}#v-fer .ferP .chip{flex:none}
+ #v-fer .ferM{display:flex;align-items:center;gap:10px;margin:10px 0 4px;font-size:13.5px}#v-fer .ferM b{min-width:24px;text-align:center;font-size:16px}#v-fer .ferM button{width:34px;height:34px;border-radius:50%;padding:0}
+ #v-fer .ferC{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}#v-fer .ferC.ed{border-color:var(--acc)}
+ #v-fer .ferH{display:flex;align-items:center;gap:10px}#v-fer .ferH .fi{font-size:22px}#v-fer .ferH b{display:block;font-size:15.5px;color:var(--tx2);font-weight:600}#v-fer .ferH small{color:var(--mut);font-size:12.5px}
+ #v-fer .fr{text-align:center;background:var(--accSoft);color:var(--acc);border-radius:12px;padding:4px 8px;font-weight:700;font-size:16px;line-height:1.1}#v-fer .fr small{display:block;font-size:9.5px;font-weight:500}
+ #v-fer .ferS{display:flex;gap:3px;overflow-x:auto;margin:10px 0 8px;padding-bottom:3px}
+ #v-fer .fd{flex:none;width:36px;padding:4px 0;border-radius:9px;border:1px solid var(--line);background:var(--surf2);display:flex;flex-direction:column;align-items:center;gap:1px;color:var(--mut);opacity:.55}
+ #v-fer .fd.in{opacity:1}#v-fer .fd i{font-style:normal;font-size:9.5px}#v-fer .fd b{font-size:13.5px;font-weight:600;color:var(--tx2)}#v-fer .fd em{font-style:normal;font-size:9px;height:11px}
+ #v-fer .fd.free.in{background:color-mix(in srgb,#1D9E75 22%,var(--surf));border-color:transparent}#v-fer .fd.co{background:#EF9F27;border-color:transparent;opacity:1}#v-fer .fd.co b,#v-fer .fd.co em,#v-fer .fd.co i{color:#202124}
+ #v-fer .fd.hol b{color:#e5484d}#v-fer .fd[data-ferday]{cursor:pointer}#v-fer .ferC.ed .fd[data-ferday]{outline:1px dashed var(--acc);opacity:1}
+ #v-fer .ferA{display:flex;gap:8px}#v-fer .ferA button{flex:1;height:38px;border-radius:19px;font-size:13.5px}
+ #v-fer .ferW{font-size:12.5px;color:var(--warn);margin-bottom:6px}#v-fer .ferLeg{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mut);margin:4px 0 10px}#v-fer .ferLeg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+ </style>
+ <div class="ferTop"><div><small>CO disponibili</small><b>${C.tot}</b>${C.exp?`<em>${C.exp.left} del ${C.exp.y} entro ${itD(C.exp.exp)}</em>`:''}</div><div><small>Festività 937</small><b>${f9}</b><em style="color:var(--mut)">entro il 31/12</em></div><div><small>Periodo</small><b style="font-size:13.5px;line-height:1.25;display:block;margin-top:3px">${esc(lbl)}</b></div></div>
+ <div class="ferP">${[['feste','🎄 Feste'],['pasqua','🐣 Pasqua e ponti'],['estate','☀️ Estate'],['anno','📅 12 mesi'],['date','🗓 Date…']].map(([k,l])=>`<button class="chip ${FER.per===k?'on':''}" data-ferper="${k}">${l}</button>`).join('')}</div>
+ ${FER.per==='date'?`<div class="row" style="margin-top:8px"><label class="grow"><span class="mut s">Dal</span><input type="date" id="ferF" value="${FER.f}"></label><label class="grow"><span class="mut s">Al</span><input type="date" id="ferT" value="${FER.t}"></label></div>`:''}
+ <div class="ferM"><span class="grow">Al massimo <b>${FER.max}</b> giorni di CO</span><button data-fermax="-1" aria-label="Meno">−</button><button data-fermax="1" aria-label="Più">＋</button></div>
+ <div class="ferLeg"><span><i style="background:#EF9F27"></i>CO da prendere</span><span><i style="background:color-mix(in srgb,#1D9E75 40%,var(--surf))"></i>Già libero (riposo, festivo)</span><span><i style="background:var(--surf2);border:1px solid var(--line)"></i>Turno</span></div>
+ ${sec('Periodi lunghi',FER.list.L,0)}${sec('Ponti con 1-2 giorni',FER.list.P,FER.list.L.length)}
+ ${!FER.list.L.length&&!FER.list.P.length?'<div class="card mut s">Nessuna proposta in questo periodo con i turni attuali. Prova ad aumentare i giorni di CO o a cambiare periodo.</div>':''}
+ <p class="mut s" style="margin:10px 2px">Le proposte usano i tuoi turni e le festività (anche locali, da ⚙️ Profilo). Un giorno di CO conta solo dove avresti lavorato. Le 937 si usano solo se lo scegli in «Modifica». I giorni già passati non vengono toccati.</p>`}
+const ferAll=()=>FER.list?[...FER.list.L,...FER.list.P]:[];
+async function ferApply(i){const x=ferAll()[i];if(!x)return;const u9=Math.min(FER.use937[i]||0,f937Left(+x.a.slice(0,4)),x.cost.length);
+ const ex=x.cost.filter(ds=>{const d=DAYS.get(ds);return d&&!d.auto&&(d.note||(d.acts||[]).length||(d.events||[]).length)});
+ if(!await ask(`Aggiungere ${x.cost.length} ${x.cost.length===1?'giorno':'giorni'} di congedo dal ${itD(x.a)} al ${itD(x.b)}?\n${u9?u9+' di 937 e '+(x.cost.length-u9)+' di CO':x.cost.length+' di CO'}: ${x.cost.map(itD).join(', ')}.${ex.length?'\nNote e attività già scritte in quei giorni restano.':''}`))return;
+ await undoRun('Ferie aggiunte',async()=>{const L=x.cost.map((ds,k)=>{const o=DAYS.get(ds);const n={...blank(ds,k<u9?'f937':'co'),note:o?.note||'',calNote:o?.calNote||'',acts:o?.acts||[],events:o?.events||[]};return n});await DB.putMany(L);L.forEach(d=>DAYS.set(d.date,d))},[]);
+ FER.list=null;toast('🏖️ Congedo aggiunto al calendario');refresh();renderSide(cur.getFullYear())}
+$('#v-fer').addEventListener('click',async e=>{const t=e.target;
+ const p=t.closest('[data-ferper]');if(p){FER.per=p.dataset.ferper;FER.list=null;FER.use937={};return renderFer()}
+ const m=t.closest('[data-fermax]');if(m){FER.max=Math.min(20,Math.max(1,FER.max+ +m.dataset.fermax));FER.list=null;FER.use937={};return renderFer()}
+ const ed=t.closest('[data-feredit]');if(ed){const i=+ed.dataset.feredit;FER.edit=FER.edit===i?-1:i;return renderFer()}
+ const ad=t.closest('[data-feradd]');if(ad)return ferApply(+ad.dataset.feradd);
+ const d=t.closest('[data-ferday]');if(d){const i=+d.closest('[data-feri]').dataset.feri,x=ferAll()[i],ds=d.dataset.ferday,c=new Set(x.cost);if(c.has(ds)){if(c.size<=1)return toast('Serve almeno un giorno');c.delete(ds)}else c.add(ds);
+  const cost=[...c].sort(),r=ferRun(cost);if(!r)return toast('I giorni devono restare consecutivi (con riposi e festivi in mezzo)');Object.assign(x,r,{cost,r:r.len/cost.length});return renderFer()}});
+$('#v-fer').addEventListener('change',e=>{const t=e.target;if(t.id==='ferF'||t.id==='ferT'){FER[t.id==='ferF'?'f':'t']=t.value;FER.list=null;return renderFer()}
+ if(t.dataset.fer937!=null){FER.use937[+t.dataset.fer937]=+t.value;return renderFer()}});
+function sideFer(){const el=$('#sideFer');if(!el)return;try{const C=ferCoLeft();el.innerHTML=`<div class="py-side"><span>🏖️ Ferie intelligenti</span><b>${C.tot} CO <em>›</em></b></div>`}catch(e){el.innerHTML=''}}
+document.addEventListener('click',e=>{if(e.target.closest('#sideFerCard')){closeNav&&closeNav();FER.list=null;go('fer')}});
 function sidePay(){const el=$('#sidePay');if(!el)return;try{PYTAX=S.pay.cfg?payTaxProj():null}catch(e){PYTAX=null}
  if(!S.pay.cfg){el.innerHTML=`<div class="py-side"><span>💶 Buste paga</span><a href="#" data-gopay>Configura ›</a></div>`;return}
  try{const b=payBusta(payNext());el.innerHTML=`<div class="py-side"><span>💶 Busta di ${ymLbl(b.m).split(' ')[0].toLowerCase()}</span><b>≈ ${eur(b.tot)} € <em>›</em></b></div>`}catch(e){el.innerHTML=''}}
@@ -3512,10 +3626,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('#themeSeg [data-
 
 /* ===== Navigazione ===== */
 let view='cal';
-async function go(v){if(v==='cal')setTimeout(()=>scrollTo(0,0),0);if(v!==view)um('sezione',{nome:v});if(view==='set'&&v!=='set'&&setDirty){setDirty=false;if(await ask('Hai modifiche alle impostazioni non salvate.\n\nOK = Salva · Annulla = esci senza salvare'))$('#saveSet').onclick()}view=v;document.body.classList.toggle('calmode',v==='cal');if(v==='set')$('#v-set').classList.remove('insec');setTimeout(()=>{hSync();hdrMode()},0);if(mqMob?.matches&&v!=='cal')$('#mTitle').textContent={sum:'Riepilogo',find:'Cerca',set:'Impostazioni',pay:'Buste paga'}[v];if(v==='set'){T=structuredClone(S);alYear=cur.getFullYear();setDirty=false}$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('.fab').style.visibility=v==='cal'?'':'hidden';refresh();scrollTo(0,0)}
+async function go(v){if(v==='fer'&&view!=='fer')FER.list=null;if(v==='cal')setTimeout(()=>scrollTo(0,0),0);if(v!==view)um('sezione',{nome:v});if(view==='set'&&v!=='set'&&setDirty){setDirty=false;if(await ask('Hai modifiche alle impostazioni non salvate.\n\nOK = Salva · Annulla = esci senza salvare'))$('#saveSet').onclick()}view=v;document.body.classList.toggle('calmode',v==='cal');if(v==='set')$('#v-set').classList.remove('insec');setTimeout(()=>{hSync();hdrMode()},0);if(mqMob?.matches&&v!=='cal')$('#mTitle').textContent={sum:'Riepilogo',find:'Cerca',set:'Impostazioni',pay:'Buste paga',fer:'Ferie intelligenti'}[v];if(v==='set'){T=structuredClone(S);alYear=cur.getFullYear();setDirty=false}$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('.fab').style.visibility=v==='cal'?'':'hidden';refresh();scrollTo(0,0)}
 $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 function refreshBg(){if(view==='cal')renderCal();else if(view==='sum')renderSum()}
-function refresh(){({cal:renderCal,sum:renderSum,find:renderFind,set:renderSet,pay:renderPay})[view]();if(view==='set'){FS.ui();cbUi()}}
+function refresh(){({cal:renderCal,sum:renderSum,find:renderFind,set:renderSet,pay:renderPay,fer:renderFer})[view]();if(view==='set'){FS.ui();cbUi()}}
 
 async function undoRun(l,f,a){UNDO.begin(l);try{return await f(...a)}finally{UNDO.end()}}
 async function load(){
