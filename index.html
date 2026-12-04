@@ -3238,30 +3238,32 @@ function payGuideHtml(){const P=S.pay.imp,rt=strRates(TODAY().slice(0,7),S.pay.c
  const sec=(t,b,o)=>`<details class="card py-g" ${o?'open':''}><summary>${t}</summary><div>${b}</div></details>`;
  return `<div class="py-top"><h2>Guida alla busta paga</h2><button data-pv="main">‹ Buste</button></div>
  <p class="mut s" style="margin:0 2px 12px">Come leggere il cedolino NoiPA e come l'app fa i conti. Tocca un argomento per aprirlo.</p>
+ <div class="py-note" style="margin:0 0 12px">💡 <b>Lordo o netto?</b> Tariffe e indennità (€/h, € a turno, € al giorno) sono sempre <b>lorde</b>, come nel cedolino. Il <b>netto</b> è ciò che ti arriva sul conto dopo contributi e IRPEF: nella busta l'app li mostra entrambi, e il totale in alto è sempre netto.</div>
  ${sec('🧾 Com\'è fatta la busta',`<p>Ogni cedolino ha due pagine: la <b>pagina 1</b> con il riepilogo (qualifica, totali, netto) e la <b>pagina 2</b> con il dettaglio voce per voce.</p>
  <ul><li><b>Competenze fisse</b>: stipendio tabellare, IIS conglobata, indennità di vacanza contrattuale e indennità pensionabile. Sono uguali ogni mese.</li>
  <li><b>Competenze accessorie</b>: straordinari e indennità legate a ciò che hai fatto in servizio.</li>
  <li><b>Ritenute</b>: contributi previdenziali, IRPEF, quota sindacale.</li>
  <li><b>Conguagli</b>: addizionali regionali e comunali (a rate da gennaio a novembre), rimborsi del 730, recuperi.</li></ul>`,1)}
  ${sec('📅 Quando arriva cosa',`<ul><li><b>Accessorio: 2 mesi dopo.</b> La busta di novembre paga ciò che hai fatto a settembre. Nel cedolino lo vedi accanto alla voce: «Rif. 09/2026».</li>
- <li><b>Novembre a dicembre:</b> a dicembre arriva anche l'accessorio di novembre, con un <b>cedolino separato</b> (circa a metà mese). Per questo a gennaio non c'è accessorio.</li>
- <li><b>Tredicesima: a dicembre</b>, pari a un mese di parte fissa, tassata senza detrazioni.</li>
- <li><b>FESI: a luglio dell'anno dopo</b>, tutto insieme: produttività collettiva (per ogni giorno di presenza), cambi turno, reperibilità, servizi in montagna. Per questo togliere un cambio turno non cambia la busta del mese, ma la stima del FESI.</li>
+ <li><b>Novembre a dicembre:</b> a dicembre arriva anche l'accessorio di novembre, di solito con un <b>cedolino separato</b> (circa a metà mese). Alcuni anni (es. 2023) arriva tutto in un unico cedolino: il netto totale non cambia. Per questo a gennaio non c'è accessorio.</li>
+ <li><b>Tredicesima: a dicembre</b>, pari a un mese di parte fissa lorda, tassata senza detrazioni.</li>
+ <li><b>FESI: a luglio dell'anno dopo</b>, tutto insieme e con tassazione separata: produttività collettiva (per ogni giorno di presenza), cambi turno, reperibilità, servizi in montagna. Per questo togliere un cambio turno non cambia la busta del mese, ma la stima del FESI.</li>
  <li><b>Indennità annuali di specialità</b> (es. Polizia Postale e progetti speciali): ad <b>agosto</b>, riferite all'anno prima. Si impostano in ⚙️ Importi.</li>
  <li><b>Conguaglio fiscale: a febbraio</b>, riferito all'anno prima. Può essere a favore o a debito.</li>
  <li><b>Rimborso 730: a luglio</b> circa.</li>
  <li><b>Contratto nuovo</b>: aumenti e arretrati arrivano quando esce il decreto, spesso con un cedolino separato.</li></ul>`)}
- ${sec('💶 Cosa conta l\'app dal calendario',`<ul><li><b>Straordinario</b> (${esc(q)}): diurno ${eur(rt[0])} €/h, notturno o festivo ${eur(rt[1])} €/h, notturno e festivo ${eur(rt[2])} €/h. Notturno = tra le 22 e le 6. Le ore a recupero non sono pagate.</li>
+ ${sec('💶 Cosa conta l\'app dal calendario',`<ul><li class="mut s" style="list-style:none;margin-left:-18px">Tutti gli importi qui sotto sono <b>lordi</b>.</li>
+ <li><b>Straordinario</b> (${esc(q)}): diurno ${eur(rt[0])} €/h, notturno o festivo ${eur(rt[1])} €/h, notturno e festivo ${eur(rt[2])} €/h. Notturno = tra le 22 e le 6. Le ore a recupero non sono pagate.</li>
  <li><b>Servizio notturno</b>: ${eur(P.nott)} € per ogni ora tra le 22 e le 6.</li>
  <li><b>Servizio festivo</b>: ${eur(P.fest)} € se lavori di domenica o in una festività (anche quelle locali, se le hai aggiunte in Impostazioni → Profilo).</li>
  <li><b>Servizi esterni</b>: ${eur(P.ext)} € a turno.</li>
- <li><b>Ordine pubblico</b>: in sede ${eur(P.opS)} € (tassato), fuori sede ${eur(P.opF)} € (esente).</li>
- <li><b>Mancato pasto</b> in missione: ${eur(P.mp)} € (1 pasto), ${eur(P.mp2)} € (2 pasti).</li>
+ <li><b>Ordine pubblico</b>: in sede ${eur(P.opS)} € lordi (tassato), fuori sede ${eur(P.opF)} € (esente: lordo = netto).</li>
+ <li><b>Mancato pasto</b> in missione: ${eur(P.mp)} € (1 pasto), ${eur(P.mp2)} € (2 pasti); esente fuori dal comune della sede.</li>
  <li><b>Le tue indennità</b>: secondo come le imposti in ⚙️ (in busta, nel FESI o non pagate).</li></ul>`)}
- ${sec('🧮 Tasse e contributi',`<ul><li>Sull'accessorio si pagano i <b>contributi (9,15%)</b> e poi l'<b>IRPEF all'aliquota massima</b> che leggi in fondo al cedolino. Con aliquota 23%, di 100 € lordi ne restano circa 70.</li>
+ ${sec('🧮 Tasse e contributi',`<ul><li>Sull'accessorio si pagano i <b>contributi (9,15%)</b> e poi l'<b>IRPEF all'aliquota massima</b> che leggi in fondo al cedolino. Con aliquota 23%, di 100 € lordi ne restano circa 70 netti.</li>
  <li>Scaglioni IRPEF 2026: <b>23%</b> fino a 28.000 €, <b>33%</b> fino a 50.000 €, <b>43%</b> oltre. Quando l'«Imponibile AC» si avvicina a 28.000 € l'accessorio rende meno.</li>
  <li>Gli <b>arretrati a debito</b> riducono l'imponibile: costano meno del loro importo.</li></ul>`)}
- ${sec('🟢 Voci esenti',`<ul><li><b>Ordine pubblico fuori sede</b>: niente contributi né IRPEF, arriva intero.</li>
+ ${sec('🟢 Voci esenti',`<ul><li><b>Ordine pubblico fuori sede</b>: niente contributi né IRPEF, arriva intero (lordo = netto).</li>
  <li><b>Mancato pasto e indennità di missione</b> fuori dal comune della sede: esenti fino a 46,48 € al giorno (art. 51 c. 5 TUIR). Nel comune della sede sono tassati.</li>
  <li><b>Buoni pasto elettronici</b>: esenti fino a 10 € al giorno dal 2026 (8 € prima). Il buono vale ${eur(P.bp)} €: con il <b>doppio buono</b> la parte oltre la soglia (4 €) è tassata, circa 0,92 € a giornata.</li></ul>`)}
  ${sec('⏱ Straordinari pagati e basket',`<p>Ogni ufficio ha un <b>monte ore</b>: ogni mese viene pagato solo un certo numero di ore a testa (es. 10-12). Le ore in più restano «a basket» e vengono pagate più avanti, quando si liberano risorse, come straordinario <b>eccedente</b> (di solito per trimestre e con molto ritardo), oppure recuperate a riposo.</p>
@@ -3326,7 +3328,7 @@ ${b.A2&&b.A2.reg>0?`<div class="py-note py-strp" data-pystr="${b.W[1]}">⏱ Stra
  ${B.map((b,i)=>card(b,i===0)).join('')}
  ${(PYTAX||[]).filter(p=>p.v>26500).map(p=>{const over=p.v>28000;return `<div class="py-note ${over?'wn':''}" style="margin:0 0 12px">${over?'⚠️':'ⓘ'} <b>${p.y}: imponibile previsto ≈ ${eur0(p.v)} €.</b> ${p.y>+S.pay.cfg.ym.slice(0,4)?'È una previsione: parte fissa di oggi più gli aumenti del contratto, accessorio medio degli ultimi 6 mesi e tredicesima (FESI e arretrati esclusi, sono tassati a parte). ':''}${over?`Oltre 28.000 € l'aliquota massima passa al <b>33%</b>: ogni 100 € lordi di accessorio rendono circa 61 € invece di 70. Le stime del ${p.y} usano già il 33%.`:'Sei vicino ai 28.000 €, oltre i quali l\'aliquota massima passa al 33%.'}${p.noAC?' Per una stima più precisa inserisci l\'«Imponibile AC» in 📝 Dati.':''}</div>`}).join('')}
  ${strBox}
- <h4 class="py-h">FESI ${y} · pagamento luglio ${y+1}</h4><div class="card">${F.L.length?F.L.map(x=>`<div class="py-r s2"><span>${esc(x.l)} · ${Math.round(x.q*100)/100} × ${eur(x.u)}</span><span>${eur(x.tot)}</span></div>`).join('')+`<div class="py-r" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Netto stimato</span><b>≈ ${eur0(F.lordo*(1-PV_ACC)*(1-a))} €</b></div>`:'<div class="mut s">Nessuna presenza registrata quest\'anno.</div>'}</div>
+ <h4 class="py-h">FESI ${y} · pagamento luglio ${y+1}</h4><div class="card">${F.L.length?F.L.map(x=>`<div class="py-r s2"><span>${esc(x.l)} · ${Math.round(x.q*100)/100} × ${eur(x.u)}</span><span>${eur(x.tot)}</span></div>`).join('')+`<div class="py-r" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Lordo maturato finora</span><b>${eur(F.lordo)} €</b></div><div class="py-r"><span>Netto stimato</span><b>≈ ${eur0(F.lordo*(1-PV_ACC)*(1-a))} €</b></div><div class="mut s" style="margin-top:6px;font-size:12px">Cresce man mano che registri presenze, cambi turno e indennità FESI. Gli importi unitari dipendono dall'accordo FESI dell'anno: se cambiano, aggiornali in ⚙️ Importi.</div>`:'<div class="mut s">Nessuna presenza registrata quest\'anno.</div>'}</div>
  ${vm.length?`<h4 class="py-h" style="display:flex;justify-content:space-between;align-items:center">Cedolini verificati <a href="#" data-pv="arch" style="color:var(--acc);text-transform:none;letter-spacing:0;font-weight:500">Archivio completo ›</a></h4><div class="card">${vm.slice(-6).reverse().map(k=>{const b=payBusta(k),d=S.pay.ver[k].net-b.tot;return `<div class="py-r py-jump" data-pyjump="${k}"><span>${ymLbl(k)} <em style="color:var(--acc)">dettaglio ›</em><small>stimati ${eur(b.tot)} · accreditati ${eur(S.pay.ver[k].net)}${S.pay.ver[k].ore!=null&&S.pay.ver[k].ore!==''?' · '+fmtH(+S.pay.ver[k].ore)+' straord.':''}</small></span><b class="${Math.abs(d)<1?'okc':''}">${d>=0?'+':'−'}${eur(Math.abs(d))}</b></div>`}).join('')}</div>`:''}
  <button data-pv="guide" style="width:100%;margin-top:4px">📘 Guida alla busta paga: come leggerla e quando arriva cosa</button>
  <div class="py-lock">🔒 Stime calcolate sul telefono con le regole NoiPA. Nessun dato economico viene inviato.</div>`}
@@ -3370,7 +3372,7 @@ async function payCfgSave(){const c=payCfgRead(),miss=['ym','stip','altri','aliq
  const first=!S.pay.cfg;S.pay.cfg=c;if(PYPDF&&PYPDF.r.netto&&c.ym===PYPDF.r.ym)S.pay.ver[c.ym]={net:c.netto,ore:PYPDF.r.ore??null};PYPDF=null;await paySave();um('buste',{azione:first?'configurata':'aggiornata'});PV='main';renderPay();renderSide(cur.getFullYear());toast('Dati del cedolino salvati sul telefono')}
 function payImpHtml(){const P=S.pay.imp,c=S.pay.cfg,rt=strRates(TODAY().slice(0,7),c?.qual),rt27=strRates('2027-01',c?.qual);
  const n=(k,l,h)=>`<label class="py-f in"><span><b>${l}</b><small>${h}</small></span><input inputmode="decimal" data-pyi="${k}" value="${dec2(P[k])}"></label>`;
- return `<div class="py-top"><h2>Importi e tariffe</h2><button data-pv="cfg">📝 Rifai dati cedolino</button></div>
+ return `<div class="py-top"><h2>Importi e tariffe</h2><button data-pv="cfg">📝 Aggiorna dal cedolino</button></div>
  <div class="py-note wn" style="margin:0 0 12px">⚠️ Questi valori sono già impostati secondo contratto, accordo FESI e regole NoiPA in vigore. Modificali solo se sei sicuro, ad esempio dopo un nuovo accordo o se il cedolino riporta importi diversi.</div>
  <div class="card"><h4>Straordinario · ${esc(QBY(c?.qual)[1])}</h4>
  <div class="py-r"><span>Feriale</span><b>${eur(rt[0])} €/h</b></div><div class="py-r"><span>Notturno o festivo</span><b>${eur(rt[1])} €/h</b></div><div class="py-r"><span>Notturno e festivo</span><b>${eur(rt[2])} €/h</b></div>
