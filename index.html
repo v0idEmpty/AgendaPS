@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="application-name" content="Agenda PS">
 <title>Agenda PS</title>
-<script>try{const t=localStorage.getItem("rsTheme");document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){document.documentElement.dataset.theme="light"}</script>
+<script>try{let t=localStorage.getItem("rsTheme");if(!t||t==="auto")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}</script>
 <style>
 :root{--bg:#fff;--surf:#fff;--surf2:#f1f3f4;--line:#dadce0;--tx:#3c4043;--tx2:#202124;--mut:#70757a;--acc:#1a73e8;--accTx:#fff;--accSoft:#e8f0fe;--ok:#188038;--warn:#e37400;--bad:#d93025;--hov:rgba(60,64,67,.07);--wkend:#f8f9fa;--shadow:0 1px 3px rgba(60,64,67,.3),0 4px 8px 3px rgba(60,64,67,.15);--hdr:rgba(255,255,255,.95);color-scheme:light}
 html[data-theme=dark]{--bg:#131314;--surf:#1b1b1d;--surf2:#28292b;--line:#3c4043;--tx:#e3e3e3;--tx2:#f1f3f4;--mut:#9aa0a6;--acc:#8ab4f8;--accTx:#062e6f;--accSoft:#233552;--ok:#81c995;--warn:#fdd663;--bad:#f28b82;--hov:rgba(255,255,255,.06);--wkend:#171718;--shadow:0 2px 6px rgba(0,0,0,.6),0 8px 24px rgba(0,0,0,.4);--hdr:rgba(19,19,20,.95);color-scheme:dark}
@@ -552,6 +552,7 @@ button.wide{width:100%;border-radius:10px}
 .py-ab{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 10px}.py-ab button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surf);color:var(--tx);font-size:12px;font-weight:500}.py-ab button svg{color:var(--acc)}.py-ab button:active{transform:scale(.97)}
 .py-st{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:6px;margin-bottom:8px}.py-st>div{text-align:center;min-width:0}.py-st b{display:block;font-size:16px;font-weight:600;color:var(--tx2)}.py-st small{display:block;font-size:11.5px;color:var(--mut)}.py-st small a{color:var(--acc)}.py-st button{width:40px;height:40px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;border:0;background:var(--surf2);color:var(--acc)}
 .py-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.py-chips>*{font-size:11.5px;padding:3px 10px;border-radius:12px;background:var(--surf2);color:var(--mut);text-decoration:none}.py-chips a{color:var(--acc)}
+.py-arcT{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;padding-bottom:10px;border-bottom:1px solid var(--line)}.py-arcT b{display:block;font-size:18px;font-weight:600;color:var(--tx2);font-variant-numeric:tabular-nums}.py-arcT small{display:block;font-size:11.5px;color:var(--mut)}
 .py-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}.py-nav button{font-size:12.5px;padding:6px 12px;border-radius:16px}.py-nav span{font-size:12px;color:var(--mut)}.py-nav a{color:var(--acc)}.py-jump{cursor:pointer}
 button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .about{max-width:460px;margin:8px auto 28px;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surf)}
@@ -800,6 +801,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     <div class="row"><label class="grow"><span class="mut s">Il tuo nome (e qualifica)</span><input id="userName" placeholder="Es. Ass. Capo Nome Cognome"></label>
     <label class="grow"><span class="mut s">Intestazione report</span><input id="hdr" placeholder="Es. Ufficio / Reparto"></label></div>
     <label style="display:block;margin-top:12px"><span class="mut s">Specialità / reparto</span><select id="repSel"></select></label>
+    <div style="margin-top:12px"><span class="mut s">Tema</span><div class="seg" id="themeSeg" style="display:flex;margin-top:4px"><button data-th="auto" style="flex:1">🌗 Automatico</button><button data-th="light" style="flex:1">☀️ Chiaro</button><button data-th="dark" style="flex:1">🌙 Scuro</button></div></div>
     <p class="mut s" style="margin-top:6px">Carica le attività tipiche del tuo reparto in <b>Attività</b>. Puoi sempre modificarle.</p>
   </div>
   <div class="card" data-vp="spe">
@@ -1794,12 +1796,14 @@ function openWelcome(){
  $('#sheet').innerHTML=`<div class="mut s">Passo 1 di 3</div><h3 style="text-transform:none">Benvenuto in Agenda PS 👋</h3>
  <p class="mut" style="margin-top:6px">Come ti chiami? Il nome compare nel saluto e nei report. Qualifica e cognome per il report li puoi aggiungere in Impostazioni.</p>
  <input id="wName" style="margin-top:12px" placeholder="Il tuo nome" autofocus>
+ <label class="lbl">La tua specialità</label><select id="wRep"><option value="">— Scegli (facoltativo) —</option>${[...new Set(Object.values(REPARTI).map(r=>r.g))].map(g=>`<optgroup label="${g}">`+Object.entries(REPARTI).filter(([,r])=>r.g===g).map(([k,r])=>`<option value="${k}" ${S.reparto===k?'selected':''}>${r.n}</option>`).join('')+'</optgroup>').join('')}</select>
+ <p class="mut s" style="margin-top:4px">Carica le attività tipiche del reparto (perquisizioni, monitoraggi, controlli…). Puoi cambiarle quando vuoi.</p>
  <label class="lbl">Intestazione dei report (ufficio/reparto, facoltativa)</label><input id="wHdr" placeholder="Es. Ufficio / Reparto" value="${esc(S.header)}">
  <p class="mut s" style="margin-top:8px">Questi dati restano solo su questo dispositivo.</p>
  <div class="foot"><span class="grow"></span><button data-x>Più tardi</button><button class="pri" data-wok>Avanti →</button></div>`;
  $('#modal').classList.remove('drawer');$('#modal').classList.add('open','full'); setTimeout(()=>$('#wName')?.focus(),50);
 }
-async function welcomeSave(){const n=$('#wName').value.trim();if(!n)return $('#wName').focus();S.userName=n;S.header=$('#wHdr').value.trim();await DB.setMeta('settings',S);T=structuredClone(S);openShifts(true);return;$('#modal').classList.remove('open','drawer');refresh();toast(`Ciao ${n}! 👋`)}
+async function welcomeSave(){const n=$('#wName').value.trim();if(!n)return $('#wName').focus();S.userName=n;S.header=$('#wHdr').value.trim();{const k=$('#wRep')?.value,r=REPARTI[k];if(r){S.reparto=k;S.tags=[...r.tags];S.actTypes=[...r.acts]}}await DB.setMeta('settings',S);T=structuredClone(S);openShifts(true);return;$('#modal').classList.remove('open','drawer');refresh();toast(`Ciao ${n}! 👋`)}
 let emptyDismissed=false;
 function renderEmpty(){
  const noPlan=!S.plans.some(p=>p.rotation.some(w=>w.some(Boolean)));
@@ -1871,7 +1875,7 @@ function slideAnim(dir){const el=calView==='day'?$('#dayView'):calView==='week'?
 /* ===== Tasto Indietro (Android): ogni pannello aperto è un passo nella cronologia ===== */
 let hDepth=0, hSkip=0;
 function openLayers(){return[document.body.classList.contains('qsopen')&&'qs',$('#modal').classList.contains('open')&&'modal',document.body.classList.contains('navopen')&&'nav',view==='cal'&&calView!=='month'&&'day',subOpen()&&'sub',view!=='cal'&&'view'].filter(Boolean)}
-function subOpen(){return view==='pay'&&typeof PV!=='undefined'&&['cfg','imp','guide'].includes(PV)&&!!S.pay.cfg||view==='set'&&$('#v-set').classList.contains('insec')}
+function subOpen(){return view==='pay'&&typeof PV!=='undefined'&&['cfg','imp','guide','arch'].includes(PV)&&!!S.pay.cfg||view==='set'&&$('#v-set').classList.contains('insec')}
 let PYFROM=null;
 function subClose(){if(view==='pay'){PYPDF=null;PV='main';if(PYFROM==='set'){PYFROM=null;return go('set')}renderPay();scrollTo(0,0)}else if(view==='set'){$('#v-set').classList.remove('insec');scrollTo(0,0)}}
 function hSync(){const n=openLayers().length;while(hDepth<n){history.pushState({aps:++hDepth},'')}if(hDepth>n){hSkip++;history.go(-(hDepth-n));hDepth=n}}
@@ -3004,7 +3008,9 @@ function openSecurity(onb){
  <p class="mut s" id="spMsg" style="margin-top:8px;color:var(--bad)"></p>
  <div class="foot"><span class="grow"></span><button data-spskip>${onb?'Salta':'Annulla'}</button><button class="pri" data-spok>${onb?'Fine ✓':'Salva'}</button></div>`;
  $('#modal').classList.remove('drawer');$('#modal').classList.add('open');setTimeout(()=>$('#sp1')?.focus(),50);
- const done=async()=>{S.secAsked=true;await DB.setMeta('settings',S);T=structuredClone(S);$('#modal').classList.remove('open');refresh();toast(onb?`Tutto pronto, ${S.userName}! 👋`:'Fatto')};
+ const done=async()=>{S.secAsked=true;await DB.setMeta('settings',S);T=structuredClone(S);$('#modal').classList.remove('open');refresh();toast(onb?`Tutto pronto, ${S.userName}! 👋`:'Fatto');
+  if(onb&&!S.pay.cfg)setTimeout(async()=>{const k=await ask('Vuoi stimare anche le prossime buste paga?\nCon pochi numeri dal tuo ultimo cedolino NoiPA l\'app calcola parte fissa, tredicesima e accessorio dai turni. Tutto resta sul telefono.',{title:'💶 Passo facoltativo: buste paga',choices:[['pdf','Leggi il PDF del cedolino','compila tutto da solo'],['man','Inserisci i dati a mano','ti dice dove trovare ogni voce'],['no','Più tardi','lo trovi in Buste paga']]});
+   if(!k||k==='no')return;PV=k==='pdf'?'intro':'cfg';await go('pay');if(k==='pdf')payPdfPick()},700)};
  $('#sheet').onclick=async e=>{if(MODE!=='sec')return;
   if(e.target.closest('#spFolder')){await FS.link();if($('#spFolderInfo'))$('#spFolderInfo').textContent=FS.h?'Collegata: '+FS.h.name:'';return}
   if(e.target.closest('[data-spskip]'))return done();
@@ -3209,7 +3215,7 @@ let PV='main';
 async function paySave(){await DB.setMeta('settings',S)}
 function renderPay(){const w=$('#payWrap');if(!w)return;try{PYTAX=S.pay.cfg?payTaxProj():null}catch(e){PYTAX=null}
  if(!S.pay.cfg&&PV==='main')PV='intro';
- w.innerHTML=PV==='guide'?payGuideHtml():PV==='cfg'?payCfgHtml():PV==='imp'?payImpHtml():PV==='intro'?payIntroHtml():payMainHtml();
+ w.innerHTML=PV==='arch'?payArchHtml():PV==='guide'?payGuideHtml():PV==='cfg'?payCfgHtml():PV==='imp'?payImpHtml():PV==='intro'?payIntroHtml():payMainHtml();
  if(PV==='cfg')payCfgCheck();setTimeout(hSync,0)}
 function payIntroHtml(){return `<div class="card py-intro"><div class="py-ico">💶</div><h3>Stima delle prossime buste paga</h3>
  <p class="mut">Inserisci una sola volta pochi numeri dal tuo ultimo cedolino NoiPA: l'app calcola la parte fissa, la tredicesima e l'accessorio dai turni, dagli straordinari e dalle indennità del calendario.</p>
@@ -3256,6 +3262,17 @@ function payGuideHtml(){const P=S.pay.imp,rt=strRates(TODAY().slice(0,7),S.pay.c
  <li>Quando vengono pagati i <b>fogli di viaggio</b> e le ore del <b>basket</b>.</li></ul><p class="mut s">Le stime usano le regole NoiPA verificate su cedolini reali. Tutti i calcoli avvengono sul telefono.</p>`)}
  <p class="mut s" style="text-align:center;margin:14px 0 6px">Ti è utile? <a href="https://ko-fi.com/v0idempty" target="_blank" rel="noopener noreferrer" data-kofi style="color:var(--acc)">☕ Offrimi un caffè</a></p>`}
 
+function payArchHtml(){const vm=Object.keys(S.pay.ver).sort().reverse(),ys=[...new Set(vm.map(k=>k.slice(0,4)))];
+ if(!vm.length)return `<div class="py-top"><h2>Archivio cedolini</h2><button data-pv="main">‹ Buste</button></div><div class="card mut">Nessun cedolino verificato. Usa ✓ Verifica per aggiungerne.</div>`;
+ return `<div class="py-top"><h2>Archivio cedolini</h2><button data-pv="main">‹ Buste</button></div>${ys.map(y=>{const ks=vm.filter(k=>k.startsWith(y));let net=0,ore=0,dif=0,ecc=[];
+  const rows=ks.map(k=>{const v=S.pay.ver[k],b=payBusta(k),d=r2(v.net-b.tot),wm=ymAdd(k,-S.pay.lag);net+=v.net;dif+=d;if(v.ore!=null&&v.ore!=='')ore+=+v.ore;
+   const oth=(v.items||[]).filter(x=>x.rif!==wm);oth.forEach(x=>ecc.push({...x,m:k}));
+   return `<div class="py-r py-jump" data-pyjump="${k}"><span>${ymLbl(k)}<small>accreditati ${eur(v.net)} € · stima ${eur(b.tot)} €${v.ore!=null&&v.ore!==''?' · '+fmtH(+v.ore)+' straord.':''}${v.pdf?' · 📄':''}</small></span><b class="${Math.abs(d)<0.005?'okc':''}">${Math.abs(d)<0.005?'✓':(d>0?'+':'−')+eur(Math.abs(d))}</b></div>`}).join('');
+  return `<h4 class="py-h">${y}</h4><div class="card">
+   <div class="py-arcT"><div><b>${eur(net)} €</b><small>netto accreditato · ${ks.length} ${ks.length===1?'cedolino':'cedolini'}</small></div><div><b>${fmtH(ore)}</b><small>straordinario pagato</small></div></div>
+   ${rows}
+   ${ecc.length?`<div class="py-sub"><div class="mut s" style="font-size:11.5px;margin-bottom:3px">Voci di altri periodi (eccedenti, arretrati)</div>${ecc.map(x=>`<div class="py-r s2"><span>${esc(x.d.charAt(0)+x.d.slice(1).toLowerCase())} · rif. ${x.rif.slice(5)}/${x.rif.slice(0,4)}<small>nel cedolino di ${ymLbl(x.m,1).toLowerCase()}${x.q?' · '+String(x.q).replace('.',',')+' × '+eur(x.u):''}</small></span><span>${eur(x.v)}</span></div>`).join('')}</div>`:''}
+  </div>`}).join('')}<p class="mut s" style="margin:4px 2px 12px">Tocca un mese per vedere il confronto voce per voce. I cedolini letti dal PDF sono segnati con 📄.</p>`}
 let PYOFF=0;const ymDiff=(a,b)=>(+b.slice(0,4)-+a.slice(0,4))*12+(+b.slice(5)-+a.slice(5));
 function payMainHtml(){const c=S.pay.cfg,mN=payNext(),m0=ymAdd(mN,PYOFF),B=[0,1,2].map(i=>payBusta(ymAdd(m0,i)));
  const colr={fx:'#378ADD',tr:'#1D9E75',ac:'#EF9F27',ar:'#7F77DD',fe:'#D4537E'};
@@ -3293,7 +3310,7 @@ function payMainHtml(){const c=S.pay.cfg,mN=payNext(),m0=ymAdd(mN,PYOFF),B=[0,1,
  ${(PYTAX||[]).filter(p=>p.v>26500).map(p=>{const over=p.v>28000;return `<div class="py-note ${over?'wn':''}" style="margin:0 0 12px">${over?'⚠️':'ⓘ'} <b>${p.y}: imponibile previsto ≈ ${eur0(p.v)} €.</b> ${p.y>+S.pay.cfg.ym.slice(0,4)?'È una previsione: parte fissa di oggi più gli aumenti del contratto, accessorio medio degli ultimi 6 mesi e tredicesima (FESI e arretrati esclusi, sono tassati a parte). ':''}${over?`Oltre 28.000 € l'aliquota massima passa al <b>33%</b>: ogni 100 € lordi di accessorio rendono circa 61 € invece di 70. Le stime del ${p.y} usano già il 33%.`:'Sei vicino ai 28.000 €, oltre i quali l\'aliquota massima passa al 33%.'}${p.noAC?' Per una stima più precisa inserisci l\'«Imponibile AC» in 📝 Dati.':''}</div>`}).join('')}
  ${strBox}
  <h4 class="py-h">FESI ${y} · pagamento luglio ${y+1}</h4><div class="card">${F.L.length?F.L.map(x=>`<div class="py-r s2"><span>${esc(x.l)} · ${Math.round(x.q*100)/100} × ${eur(x.u)}</span><span>${eur(x.tot)}</span></div>`).join('')+`<div class="py-r" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px"><span>Netto stimato</span><b>≈ ${eur0(F.lordo*(1-PV_ACC)*(1-a))} €</b></div>`:'<div class="mut s">Nessuna presenza registrata quest\'anno.</div>'}</div>
- ${vm.length?`<h4 class="py-h">Cedolini verificati</h4><div class="card">${vm.slice(-6).reverse().map(k=>{const b=payBusta(k),d=S.pay.ver[k].net-b.tot;return `<div class="py-r py-jump" data-pyjump="${k}"><span>${ymLbl(k)} <em style="color:var(--acc)">dettaglio ›</em><small>stimati ${eur(b.tot)} · accreditati ${eur(S.pay.ver[k].net)}${S.pay.ver[k].ore!=null&&S.pay.ver[k].ore!==''?' · '+fmtH(+S.pay.ver[k].ore)+' straord.':''}</small></span><b class="${Math.abs(d)<1?'okc':''}">${d>=0?'+':'−'}${eur(Math.abs(d))}</b></div>`}).join('')}</div>`:''}
+ ${vm.length?`<h4 class="py-h" style="display:flex;justify-content:space-between;align-items:center">Cedolini verificati <a href="#" data-pv="arch" style="color:var(--acc);text-transform:none;letter-spacing:0;font-weight:500">Archivio completo ›</a></h4><div class="card">${vm.slice(-6).reverse().map(k=>{const b=payBusta(k),d=S.pay.ver[k].net-b.tot;return `<div class="py-r py-jump" data-pyjump="${k}"><span>${ymLbl(k)} <em style="color:var(--acc)">dettaglio ›</em><small>stimati ${eur(b.tot)} · accreditati ${eur(S.pay.ver[k].net)}${S.pay.ver[k].ore!=null&&S.pay.ver[k].ore!==''?' · '+fmtH(+S.pay.ver[k].ore)+' straord.':''}</small></span><b class="${Math.abs(d)<1?'okc':''}">${d>=0?'+':'−'}${eur(Math.abs(d))}</b></div>`}).join('')}</div>`:''}
  <button data-pv="guide" style="width:100%;margin-top:4px">📘 Guida alla busta paga: come leggerla e quando arriva cosa</button>
  <div class="py-lock">🔒 Stime calcolate sul telefono con le regole NoiPA. Nessun dato economico viene inviato.</div>`}
 const PYF=[
@@ -3394,7 +3411,7 @@ document.addEventListener('click',async e=>{
  const ps=e.target.closest('[data-pystr]');if(ps){const wm=ps.dataset.pystr,A=monthAcc(wm),reg=A.strH.reduce((t,v)=>t+v,0),cur=(S.pay.strPaid||{})[wm];
   const v=await ask(`Ore pagate di ${ymLbl(wm).toLowerCase()}\nHai registrato ${fmtH(reg)} di straordinario. Quante ne sono state pagate (o ne verranno pagate) in busta? Le altre vanno a basket. Lascia vuoto per usare il monte ore${+S.pay.strCap>0?' ('+fmtH(+S.pay.strCap)+')':''}.`,{input:'text',value:cur!=null?String(cur).replace('.',','):''});
   if(v==null)return;S.pay.strPaid=S.pay.strPaid||{};if(String(v).trim()==='')delete S.pay.strPaid[wm];else S.pay.strPaid[wm]=Math.max(0,pyNum(v));await paySave();renderPay();renderSide(cur0());return}
- const pj=e.target.closest('[data-pyjump]');if(pj){PYOFF=ymDiff(payNext(),pj.dataset.pyjump);renderPay();scrollTo(0,0);return}
+ const pj=e.target.closest('[data-pyjump]');if(pj){PYOFF=ymDiff(payNext(),pj.dataset.pyjump);PV='main';renderPay();scrollTo(0,0);return}
  if(e.target.closest('[data-pyreset]')){if(!await ask('Ripristinare gli importi predefiniti?\nTariffe, indennità e FESI tornano ai valori di partenza.'))return;S.pay.imp=PAYIMP();S.pay.ind={};S.pay.lag=2;S.pay.ctr='2027-03';await paySave();renderPay();return toast('Valori ripristinati')}
  const h=e.target.closest('.py-bh');if(h){h.closest('.py-b').classList.toggle('open')}});
 document.addEventListener('input',e=>{if(e.target.closest('[data-pyf]'))payCfgCheck()});
@@ -3455,9 +3472,15 @@ if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){
 }
 
 /* ===== Tema chiaro/scuro ===== */
-function applyTheme(t){document.documentElement.dataset.theme=t;$('#btnTheme').textContent=t==='light'?'🌙':'☀️';
- document.querySelector('meta[name=theme-color]').content=t==='light'?'#ffffff':'#131314';try{localStorage.setItem('rsTheme',t)}catch(e){}}
-$('#btnTheme').onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';applyTheme(t);um('tema',{nome:t});DB.setMeta('theme',t)};
+const mqDark=matchMedia('(prefers-color-scheme: dark)');let THEME='auto';
+function applyTheme(t){THEME=t||'auto';const eff=THEME==='auto'?(mqDark.matches?'dark':'light'):THEME;document.documentElement.dataset.theme=eff;
+ $('#btnTheme').textContent=THEME==='auto'?'🌗':eff==='light'?'☀️':'🌙';$('#btnTheme').title='Tema: '+({auto:'automatico (come il telefono)',light:'chiaro',dark:'scuro'})[THEME]+' · tocca per cambiare';
+ document.querySelector('meta[name=theme-color]').content=eff==='light'?'#ffffff':'#131314';try{localStorage.setItem('rsTheme',THEME)}catch(e){}
+ $$('#themeSeg [data-th]').forEach(b=>b.classList.toggle('on',b.dataset.th===THEME))}
+mqDark.addEventListener?.('change',()=>{if(THEME==='auto')applyTheme('auto')});
+const setTheme=t=>{applyTheme(t);um('tema',{nome:t});DB.setMeta('theme',t);toast('Tema '+({auto:'automatico: segue il telefono',light:'chiaro',dark:'scuro'})[t])};
+$('#btnTheme').onclick=()=>setTheme(({auto:'light',light:'dark',dark:'auto'})[THEME]);
+document.addEventListener('click',e=>{const b=e.target.closest('#themeSeg [data-th]');if(b)setTheme(b.dataset.th)});
 
 /* ===== Navigazione ===== */
 let view='cal';
@@ -3487,7 +3510,7 @@ async function load(){
  $('#verInfo').textContent=verTxt(); document.title='Agenda PS'+(APP_VERSION.startsWith('__')?'':' v'+APP_VERSION);
  await DB.open();
  await FS.init();
- const th=await DB.getMeta('theme'); applyTheme(th||document.documentElement.dataset.theme);
+ const th=await DB.getMeta('theme'); applyTheme(th||'auto');
  const raw=await DB.getMeta('settings'); S=migrate(raw); if(!raw||raw.v!==5)await DB.setMeta('settings',S);
  if(navigator.storage?.persist)navigator.storage.persist();
  lastCloud=await DB.getMeta('lastCloud')||null;
