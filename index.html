@@ -3035,7 +3035,7 @@ const PV_ACC=.0915,PV_FIX=.11645;
 const PAYIMP=()=>({nott:4.3,fest:14,ext:6,opS:13,opF:18.2,pres:6.63,cambio:10,bp:7,mp:22.26,mp2:44.26,mpEs:1});
 const TRASF_ES=46.48;
 const bpSoglia=y=>y>=2026?10:y>=2020?8:5.29;
-const PAYDEF=()=>({cfg:null,lag:2,ctr:'2027-03',ver:{},imp:PAYIMP(),ind:{}});
+const PAYDEF=()=>({cfg:null,lag:2,ctr:'2027-03',ver:{},imp:PAYIMP(),ind:{},strCap:0,strPaid:{}});const cur0=()=>cur.getFullYear();
 const grp=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const eur=v=>{v=Math.round((+v||0)*100)/100;const s=v<0?'-':'',a=Math.abs(v).toFixed(2).split('.');return s+grp(a[0])+','+a[1]};
 const eur0=v=>{v=Math.round(+v||0);return (v<0?'-':'')+grp(Math.abs(v))};
@@ -3081,6 +3081,11 @@ function payAgg(a,b,dest){const M=new Map(),strH=[0,0,0];
  if(dest==='busta'){const ms=a.slice(0,7);S.ind.filter(i=>i.rec==='month').forEach(i=>{const m=indPay(i);if(m.dest!=='busta'||!+m.eur)return;
   if((!i.from||i.from<=b)&&(!i.to||i.to>=a))M.set('m_'+i.id,{k:'m_'+i.id,l:i.name.replace(/\s*\(.*\)$/,''),q:1,u:+m.eur,tot:+m.eur,tax:m.tax?1:0,dest})})}
  const L=[...M.values()].sort((x,y)=>y.tot-x.tot);return{L,lordo:L.reduce((t,x)=>t+(x.fr?0:x.tot),0),strH}}
+function strPaidH(wm,reg){const v=S.pay.ver[ymAdd(wm,S.pay.lag)];if(v&&v.ore!=null&&v.ore!=='')return{h:+v.ore,src:'cedolino'};
+ const o=(S.pay.strPaid||{})[wm];if(o!=null&&o!=='')return{h:+o,src:'manuale'};if(+S.pay.strCap>0)return{h:Math.min(reg,+S.pay.strCap),src:'monte ore'};return{h:reg,src:''}}
+function monthAccPaid(wm){const A=monthAcc(wm),reg=A.strH.reduce((t,v)=>t+v,0),P=strPaidH(wm,reg),paid=Math.min(P.h,reg);
+ if(reg>0&&paid<reg){const k=paid/reg;A.L=A.L.map(x=>/^st\d/.test(x.k)?{...x,q:x.q*k,tot:x.tot*k}:x).filter(x=>x.tot>0.004);A.lordo=A.L.reduce((t,x)=>t+(x.fr?0:x.tot),0)}
+ A.reg=reg;A.paid=paid;A.src=P.src;return A}
 const monthAcc=ym=>{const b=new Date(+ym.slice(0,4),+ym.slice(5),0);return payAgg(ym+'-01',iso(b),'busta')};
 const accNet=(L,a)=>L.reduce((t,x)=>t+(x.fr?-x.tot*a:x.tax?x.tot*(1-PV_ACC)*(1-a):x.tot),0);
 function payBase(){const c=S.pay.cfg,a=c.aliq/100,ac=(+c.acc||0)-(+c.opf||0);return (+c.netto||0)-(ac*(1-PV_ACC)*(1-a)+(+c.opf||0))+(+c.cong||0)+(+c.arrD||0)*(1-a)}
@@ -3092,7 +3097,7 @@ function payBusta(m){const c=S.pay.cfg,a=c.aliq/100,Q=QBY(c.qual),R=[];let tot=0
  if(congOn(m,c)){push('Conguagli e addizionali',-c.cong,'fx',m>c.congEnd?'stimate come l\'anno precedente':'fino a '+ymLbl(c.congEnd,1))}
  if(+c.arrD>0&&c.arrDEnd&&m<=c.arrDEnd)push('Arretrati a debito',-c.arrD*(1-a),'fx','fino a '+ymLbl(c.arrDEnd,1));
  if(m.slice(5)==='12'){push('Tredicesima',((+c.stip||0)+(+c.altri||0)+inc)*(1-PV_FIX)*(1-a)-(+c.rit||0),'tr')}
- const wm=ymAdd(m,-S.pay.lag),A=monthAcc(wm);push('Accessorio di '+ymLbl(wm,1).toLowerCase(),accNet(A.L,a),'ac',eur(A.lordo)+' € lordi');
+ const wm=ymAdd(m,-S.pay.lag),A=monthAccPaid(wm);push('Accessorio di '+ymLbl(wm,1).toLowerCase(),accNet(A.L,a),'ac',eur(A.lordo)+' € lordi');
  if(ctrOn&&m===S.pay.ctr){const n=Math.max(0,(+m.slice(0,4)-2027)*12+(+m.slice(5))-1);push('Arretrati contratto 2025-27',(Q[4]+Q[3]*n)*(1-PV_FIX)*(1-a),'ar','importi sindacali, in attesa del DPR');tags.add('previsto')}
  if(m.slice(5)==='07'){const y=+m.slice(0,4)-1,F=payAgg(y+'-01-01',y+'-12-31','fesi');if(F.lordo>0){push('FESI '+y,F.lordo*(1-PV_ACC)*(1-a),'fe','importi FESI modificabili');tags.add('previsto')}}
  const note=m.slice(5)==='02'?'Possibile conguaglio fiscale dell\'anno precedente, non incluso':'';
@@ -3182,7 +3187,8 @@ function payGuideHtml(){const P=S.pay.imp,rt=strRates(TODAY().slice(0,7),S.pay.c
  ${sec('🟢 Voci esenti',`<ul><li><b>Ordine pubblico fuori sede</b>: niente contributi né IRPEF, arriva intero.</li>
  <li><b>Mancato pasto e indennità di missione</b> fuori dal comune della sede: esenti fino a 46,48 € al giorno (art. 51 c. 5 TUIR). Nel comune della sede sono tassati.</li>
  <li><b>Buoni pasto elettronici</b>: esenti fino a 10 € al giorno dal 2026 (8 € prima). Il buono vale ${eur(P.bp)} €: con il <b>doppio buono</b> la parte oltre la soglia (4 €) è tassata, circa 0,92 € a giornata.</li></ul>`)}
- ${sec('⏱ Straordinari pagati e basket',`<p>Non sempre tutte le ore vengono pagate subito: quelle oltre il monte ore restano «in attesa» (basket) e possono essere pagate dopo o recuperate.</p>
+ ${sec('⏱ Straordinari pagati e basket',`<p>Ogni ufficio ha un <b>monte ore</b>: ogni mese viene pagato solo un certo numero di ore a testa (es. 10-12). Le ore in più restano «a basket» e vengono pagate più avanti, quando si liberano risorse, come straordinario <b>eccedente</b> (di solito per trimestre e con molto ritardo), oppure recuperate a riposo.</p>
+ <p>Imposta il tuo monte ore in ⚙️ → Tempi. Per un mese preciso puoi indicare le ore pagate toccando la riga «⏱ Straordinario» nella busta.</p>
  <p>Con <b>✓ Verifica</b> inserisci le ore di straordinario pagate (pagina 2: somma delle «Qtà» delle righe STRAORDINARIO). L'app le confronta con quelle registrate e ti mostra quante restano da pagare.</p>`)}
  ${sec('🔍 Come controllare un cedolino',`<ol><li>Apri la busta del mese con <b>‹ Precedente</b> e confronta il dettaglio dell'accessorio con la pagina 2 del cedolino (stesso mese di «Rif.»).</li>
  <li>Se manca una voce, sistema le giornate di quel mese (straordinari, esterne, O.P., indennità).</li>
@@ -3202,19 +3208,21 @@ function payMainHtml(){const c=S.pay.cfg,mN=payNext(),m0=ymAdd(mN,PYOFF),B=[0,1,
   <div class="py-bar">${pos.map(r=>`<i style="width:${r.v/sum*100}%;background:${colr[r.cls]||'#888'}"></i>`).join('')}</div>
   <div class="py-det">${b.R.map(r=>`<div class="py-r"><span><i class="py-dot" style="background:${colr[r.cls]||'#888'}"></i>${esc(r.l)}${r.sub?`<small>${esc(r.sub)}</small>`:''}</span><b>${r.v<0?'−':''}${eur(Math.abs(r.v))}</b></div>`).join('')}
   ${b.A.L.length?`<div class="py-sub">${b.A.L.map(x=>`<div class="py-r s2"><span>${esc(x.l)} · ${x.k.startsWith('st')||x.k==='not'?fmtH(x.q):Math.round(x.q*100)/100} × ${eur(x.u)}${x.fr?' <em style="color:var(--mut)">imponibili</em>':x.tax?'':' <em>esente</em>'}</span><span>${x.fr?'−'+eur(x.tot*S.pay.cfg.aliq/100):eur(x.tot)}</span></div>`).join('')}</div>`:`<div class="mut s" style="margin-top:6px">Nessuna voce accessoria nel mese di riferimento.</div>`}
+  ${b.A.reg>0?`<div class="py-note py-strp" data-pystr="${ymAdd(b.m,-S.pay.lag)}">⏱ Straordinario di ${ymLbl(ymAdd(b.m,-S.pay.lag),1).toLowerCase()}: <b>${fmtH(b.A.paid)}</b> pagate su ${fmtH(b.A.reg)}${b.A.reg-b.A.paid>0.01?` · <b>${fmtH(b.A.reg-b.A.paid)}</b> a basket`:''}${b.A.src&&b.A.src!=='cedolino'?` <small>(${b.A.src})</small>`:b.A.src==='cedolino'?' <small>(dal cedolino)</small>':''} <span style="color:var(--acc)">✎ modifica</span></div>`:''}
   ${b.note?`<div class="py-note">ⓘ ${esc(b.note)}</div>`:''}
   ${b.ver?`<div class="py-note ${Math.abs(b.ver.net-b.tot)<1?'ok':''}">Accreditati ${eur(b.ver.net)} € · differenza ${b.ver.net-b.tot>=0?'+':'−'}${eur(Math.abs(b.ver.net-b.tot))} €</div>`:''}</div></div>`};
  const y=new Date().getFullYear(),F=payAgg(y+'-01-01',y+'-12-31','fesi'),a=c.aliq/100;
  const vm=Object.keys(S.pay.ver).sort(),withH=vm.filter(k=>S.pay.ver[k].ore!=null&&S.pay.ver[k].ore!=='');
  let strBox='';
- if(withH.length){let reg=0,paid=0;withH.forEach(k=>{const A=monthAcc(ymAdd(k,-S.pay.lag));reg+=A.strH.reduce((t,v)=>t+v,0);paid+=+S.pay.ver[k].ore||0});
-  const last=ymAdd(withH[withH.length-1],-S.pay.lag);let arr=0;for(let k=ymAdd(last,1);k<=TODAY().slice(0,7);k=ymAdd(k,1))arr+=monthAcc(k).strH.reduce((t,v)=>t+v,0);
+ const lastDue=ymAdd(payNext(),-S.pay.lag-1);let reg=0,paid=0,arr=0;
+ for(let k=new Date().getFullYear()+'-01';k<=TODAY().slice(0,7);k=ymAdd(k,1)){const r=monthAcc(k).strH.reduce((t,v)=>t+v,0);if(!r)continue;if(k<=lastDue){reg+=r;paid+=Math.min(r,strPaidH(k,r).h)}else arr+=r}
+ if(reg+arr>0){
   const bas=Math.max(0,reg-paid),T=paid+bas+arr||1;
   strBox=`<h4 class="py-h">Ore di straordinario</h4><div class="card"><div class="py-bar big"><i style="width:${paid/T*100}%;background:#1D9E75"></i><i style="width:${bas/T*100}%;background:#EF9F27"></i><i style="width:${arr/T*100}%;background:#85B7EB"></i></div>
-  <div class="py-r"><span><i class="py-dot" style="background:#1D9E75"></i>Pagate nei cedolini verificati</span><b>${fmtH(paid)}</b></div>
+  <div class="py-r"><span><i class="py-dot" style="background:#1D9E75"></i>Pagate (cedolini, monte ore o inserite da te)</span><b>${fmtH(paid)}</b></div>
   <div class="py-r"><span><i class="py-dot" style="background:#EF9F27"></i>Non pagate (basket o in attesa)</span><b>${fmtH(bas)}</b></div>
-  <div class="py-r"><span><i class="py-dot" style="background:#85B7EB"></i>Ancora da liquidare</span><b>${fmtH(arr)}</b></div></div>`}
- else strBox=`<h4 class="py-h">Ore di straordinario</h4><div class="card mut s" style="font-size:13px">Quando verifichi un cedolino inserisci anche le ore di straordinario pagate: l'app calcolerà quante restano non pagate (basket).</div>`;
+  <div class="py-r"><span><i class="py-dot" style="background:#85B7EB"></i>Ancora da liquidare</span><b>${fmtH(arr)}</b></div><div class="mut s" style="margin-top:6px;font-size:12px">Ore di quest'anno. Le ore a basket vengono di solito pagate più avanti come straordinario «eccedente», per trimestre.</div></div>`}
+ else strBox=`<h4 class="py-h">Ore di straordinario</h4><div class="card mut s" style="font-size:13px">Nessuno straordinario registrato quest'anno. Imposta il monte ore mensile in ⚙️ → Tempi, oppure inserisci le ore pagate con ✓ Verifica: l'app calcolerà quante restano a basket.</div>`;
  return `<div class="py-top"><h2>Buste paga</h2><div class="row"><button data-pyver title="Confronta con il cedolino arrivato">✓ Verifica</button><button data-pv="cfg" title="Rifai l'inserimento dei dati del cedolino">📝 Dati</button><button class="ico" data-pv="guide" title="Guida alla busta paga" aria-label="Guida alla busta paga">📘</button><button class="ico" data-pv="imp" title="Importi e tariffe" aria-label="Importi e tariffe">⚙️</button></div></div>
  <div class="py-meta mut s">${esc(QBY(c.qual)[1])} · aliquota ${c.aliq}% · dati dal cedolino di ${ymLbl(c.ym,1).toLowerCase()} · <a href="#" data-pv="cfg">rifai inserimento</a></div>
  <div class="py-nav"><button data-pyoff="-1" aria-label="Busta precedente">‹ Precedente</button><span>${PYOFF?`<a href="#" data-pyoff="0">Torna alle prossime</a>`:'Prossime buste'}</span><button data-pyoff="1" aria-label="Busta successiva">Successiva ›</button></div>
@@ -3271,11 +3279,12 @@ function payImpHtml(){const P=S.pay.imp,c=S.pay.cfg,rt=strRates(TODAY().slice(0,
  <div class="card"><h4>FESI (pagato a luglio dell'anno dopo)</h4>${n('pres','Produttività collettiva','€ per giorno di presenza')}${n('cambio','Cambio turno','€ per cambio')}</div>
  <div class="card"><h4>Le tue indennità</h4>${S.ind.length?S.ind.map(i=>{const m=indPay(i);return `<div class="py-ind" data-pyind="${i.id}"><b>${esc(i.name)}</b><div class="row"><input inputmode="decimal" data-k="eur" value="${dec2(m.eur)}" style="width:84px"><select data-k="dest"><option value="busta" ${m.dest==='busta'?'selected':''}>in busta</option><option value="fesi" ${m.dest==='fesi'?'selected':''}>nel FESI</option><option value="no" ${m.dest==='no'?'selected':''}>non pagata</option></select><label class="swt"><input type="checkbox" data-k="tax" ${m.tax?'':'checked'}><i></i><span>esente</span></label></div><small class="mut">${i.rec==='month'?'€ al mese':i.type==='num'?'€ per unità inserita':'€ per giorno'}</small></div>`}).join(''):'<div class="mut s">Nessuna indennità configurata.</div>'}</div>
  <div class="card"><h4>Tempi</h4><label class="py-f in"><span><b>Ritardo accessorio</b><small>mesi tra lavoro e pagamento</small></span><input inputmode="numeric" data-pyx="lag" value="${S.pay.lag}"></label>
+ <label class="py-f in"><span><b>Monte ore straordinario</b><small>ore pagate al mese; le altre vanno a basket (vuoto = tutte)</small></span><input inputmode="decimal" data-pyx="strCap" value="${+S.pay.strCap>0?String(S.pay.strCap).replace('.',','):''}" placeholder="—"></label>
  <label class="py-f in"><span><b>Contratto 2025-27</b><small>busta prevista per aumenti e arretrati</small></span><input type="month" data-pyx="ctr" value="${S.pay.ctr}"></label></div>
  <div class="row" style="justify-content:space-between;margin:4px 0 12px"><button data-pyreset>Ripristina valori</button><span class="row"><button data-pv="main">Annulla</button><button class="pri" data-pyimpsave>Salva</button></span></div>`}
 async function payImpSave(){$$('[data-pyi]').forEach(e=>S.pay.imp[e.dataset.pyi]=pyNum(e.value));$$('[data-pyc]').forEach(e=>S.pay.imp[e.dataset.pyc]=e.checked?1:0);
  $$('[data-pyind]').forEach(r=>{S.pay.ind[r.dataset.pyind]={eur:pyNum(r.querySelector('[data-k=eur]').value),dest:r.querySelector('[data-k=dest]').value,tax:r.querySelector('[data-k=tax]').checked?0:1}});
- const lg=Math.round(pyNum($('[data-pyx=lag]').value));S.pay.lag=lg>=0&&lg<=6?lg:2;S.pay.ctr=$('[data-pyx=ctr]').value||'2027-03';
+ const lg=Math.round(pyNum($('[data-pyx=lag]').value));S.pay.lag=lg>=0&&lg<=6?lg:2;S.pay.ctr=$('[data-pyx=ctr]').value||'2027-03';{const v=$('[data-pyx=strCap]').value.trim();S.pay.strCap=v?pyNum(v):0}
  await paySave();PV='main';renderPay();renderSide(cur.getFullYear());toast('Importi salvati')}
 async function payVerify(){const m0=payNext(),def=ymAdd(m0,-1);
  const m=await ask('',{title:'Verifica cedolino',input:'month',value:def});if(!m)return;
@@ -3298,6 +3307,9 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('[data-pyimpsave]'))return payImpSave();
  if(e.target.closest('[data-pyver]'))return payVerify();
  const po=e.target.closest('[data-pyoff]');if(po){e.preventDefault();const v=+po.dataset.pyoff;PYOFF=v?PYOFF+v:0;renderPay();return}
+ const ps=e.target.closest('[data-pystr]');if(ps){const wm=ps.dataset.pystr,A=monthAcc(wm),reg=A.strH.reduce((t,v)=>t+v,0),cur=(S.pay.strPaid||{})[wm];
+  const v=await ask(`Ore pagate di ${ymLbl(wm).toLowerCase()}\nHai registrato ${fmtH(reg)} di straordinario. Quante ne sono state pagate (o ne verranno pagate) in busta? Le altre vanno a basket. Lascia vuoto per usare il monte ore${+S.pay.strCap>0?' ('+fmtH(+S.pay.strCap)+')':''}.`,{input:'text',value:cur!=null?String(cur).replace('.',','):''});
+  if(v==null)return;S.pay.strPaid=S.pay.strPaid||{};if(String(v).trim()==='')delete S.pay.strPaid[wm];else S.pay.strPaid[wm]=Math.max(0,pyNum(v));await paySave();renderPay();renderSide(cur0());return}
  const pj=e.target.closest('[data-pyjump]');if(pj){PYOFF=ymDiff(payNext(),pj.dataset.pyjump);renderPay();scrollTo(0,0);return}
  if(e.target.closest('[data-pyreset]')){if(!await ask('Ripristinare gli importi predefiniti?\nTariffe, indennità e FESI tornano ai valori di partenza.'))return;S.pay.imp=PAYIMP();S.pay.ind={};S.pay.lag=2;S.pay.ctr='2027-03';await paySave();renderPay();return toast('Valori ripristinati')}
  const h=e.target.closest('.py-bh');if(h){h.closest('.py-b').classList.toggle('open')}});
