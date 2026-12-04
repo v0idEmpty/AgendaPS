@@ -1862,12 +1862,15 @@ $('#cal').addEventListener('click',e=>{const c=e.target.closest('.cell');if(!c)r
 function slideAnim(dir){const el=calView==='day'?$('#dayView'):calView==='week'?$('#weekView'):calView==='agenda'?$('#agView'):$('#cal');el.animate([{transform:`translateX(${dir*40}px)`,opacity:.3},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'})}
 /* ===== Tasto Indietro (Android): ogni pannello aperto è un passo nella cronologia ===== */
 let hDepth=0, hSkip=0;
-function openLayers(){return[document.body.classList.contains('qsopen')&&'qs',$('#modal').classList.contains('open')&&'modal',document.body.classList.contains('navopen')&&'nav',view==='cal'&&calView!=='month'&&'day',view!=='cal'&&'view'].filter(Boolean)}
+function openLayers(){return[document.body.classList.contains('qsopen')&&'qs',$('#modal').classList.contains('open')&&'modal',document.body.classList.contains('navopen')&&'nav',view==='cal'&&calView!=='month'&&'day',subOpen()&&'sub',view!=='cal'&&'view'].filter(Boolean)}
+function subOpen(){return view==='pay'&&typeof PV!=='undefined'&&['cfg','imp','guide'].includes(PV)&&!!S.pay.cfg||view==='set'&&$('#v-set').classList.contains('insec')}
+let PYFROM=null;
+function subClose(){if(view==='pay'){PYPDF=null;PV='main';if(PYFROM==='set'){PYFROM=null;return go('set')}renderPay();scrollTo(0,0)}else if(view==='set'){$('#v-set').classList.remove('insec');scrollTo(0,0)}}
 function hSync(){const n=openLayers().length;while(hDepth<n){history.pushState({aps:++hDepth},'')}if(hDepth>n){hSkip++;history.go(-(hDepth-n));hDepth=n}}
 addEventListener('popstate',()=>{if(ask.open&&Date.now()-(ask.t0||0)>600){ask.open();history.pushState({l:1},'');return}if(hSkip>0){hSkip--;return}hDepth=Math.max(0,hDepth-1);const L=openLayers()[0];
- if(L==='qs')qsClose();else if(L==='modal')closeModal();else if(L==='nav')closeNav();else if(L==='day'){calView='month';renderCal()}else if(L==='view')go('cal');
+ if(L==='qs')qsClose();else if(L==='modal')closeModal();else if(L==='nav')closeNav();else if(L==='day'){calView='month';renderCal()}else if(L==='sub')subClose();else if(L==='view')go('cal');
  setTimeout(()=>{const n=openLayers().length;if(n>hDepth)hSync()},0)});
-{new MutationObserver(()=>{const m=$('#modal');if(!m.classList.contains('open')&&m.classList.contains('full'))m.classList.remove('full')}).observe($('#modal'),{attributes:true,attributeFilter:['class']});const mo=new MutationObserver(()=>setTimeout(hSync,0));mo.observe($('#modal'),{attributes:true,attributeFilter:['class']});mo.observe(document.body,{attributes:true,attributeFilter:['class']})}
+{new MutationObserver(()=>{const m=$('#modal');if(!m.classList.contains('open')&&m.classList.contains('full'))m.classList.remove('full')}).observe($('#modal'),{attributes:true,attributeFilter:['class']});const mo=new MutationObserver(()=>setTimeout(hSync,0));mo.observe($('#modal'),{attributes:true,attributeFilter:['class']});mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe($('#v-set'),{attributes:true,attributeFilter:['class']})}
 /* drawer laterale (mobile) */
 const mqMob=matchMedia('(max-width:899px)');
 function closeNav(){document.body.classList.remove('navopen')}
@@ -3195,7 +3198,7 @@ async function paySave(){await DB.setMeta('settings',S)}
 function renderPay(){const w=$('#payWrap');if(!w)return;try{PYTAX=S.pay.cfg?payTaxProj():null}catch(e){PYTAX=null}
  if(!S.pay.cfg&&PV==='main')PV='intro';
  w.innerHTML=PV==='guide'?payGuideHtml():PV==='cfg'?payCfgHtml():PV==='imp'?payImpHtml():PV==='intro'?payIntroHtml():payMainHtml();
- if(PV==='cfg')payCfgCheck()}
+ if(PV==='cfg')payCfgCheck();setTimeout(hSync,0)}
 function payIntroHtml(){return `<div class="card py-intro"><div class="py-ico">💶</div><h3>Stima delle prossime buste paga</h3>
  <p class="mut">Inserisci una sola volta pochi numeri dal tuo ultimo cedolino NoiPA: l'app calcola la parte fissa, la tredicesima e l'accessorio dai turni, dagli straordinari e dalle indennità del calendario.</p>
  <div class="py-lock">🔒 Tutto resta sul tuo telefono: i dati del cedolino non vengono inviati a nessuno e non entrano nelle statistiche.</div>
@@ -3365,7 +3368,7 @@ function sidePay(){const el=$('#sidePay');if(!el)return;try{PYTAX=S.pay.cfg?payT
  if(!S.pay.cfg){el.innerHTML=`<div class="py-side"><span>💶 Buste paga</span><a href="#" data-gopay>Configura ›</a></div>`;return}
  try{const b=payBusta(payNext());el.innerHTML=`<div class="py-side"><span>💶 Busta di ${ymLbl(b.m).split(' ')[0].toLowerCase()}</span><b>≈ ${eur0(b.tot)} € <em>›</em></b></div>`}catch(e){el.innerHTML=''}}
 document.addEventListener('click',async e=>{
- const g=e.target.closest('[data-gopay]');if(g){e.preventDefault();closeNav&&closeNav();PV=S.pay.cfg?(g.closest('#setHome')?'imp':'main'):'intro';return go('pay')}
+ const g=e.target.closest('[data-gopay]');if(g){e.preventDefault();closeNav&&closeNav();PV=S.pay.cfg?(g.closest('#setHome')?'imp':'main'):'intro';PYFROM=g.closest('#setHome')&&S.pay.cfg?'set':null;return go('pay')}
  if(e.target.closest('#sidePayCard')&&!e.target.closest('a,button')){closeNav&&closeNav();PV='main';return go('pay')}
  if(!e.target.closest('#v-pay'))return;
  const p=e.target.closest('[data-pv]');if(p){e.preventDefault();if(p.dataset.pv!=='cfg'||p.hasAttribute('data-pyclr'))PYPDF=null;PV=p.dataset.pv;renderPay();scrollTo(0,0);return}
