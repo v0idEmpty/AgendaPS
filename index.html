@@ -1794,7 +1794,7 @@ $('#dayView').addEventListener('click',e=>{
 });
 {let x0=null,y0=null;$('#dayView').addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
  $('#dayView').addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)(dx<0?$('#next'):$('#prev')).click()},{passive:true})}
-function goDay(ds){dayCur=ds;calView='day';cur=parse(ds);cur.setDate(1);miniM=new Date(cur);renderCal()}
+let dayRet=null;function goDay(ds){dayRet=calView==='month'?{m:new Date(cur),d:ds}:null;dayCur=ds;calView='day';cur=parse(ds);cur.setDate(1);miniM=new Date(cur);renderCal()}
 $('#viewSeg').addEventListener('click',e=>{const b=e.target.closest('[data-view]');if(!b)return;calView=b.dataset.view;um('vista',{nome:calView});if(calView==='week')wkCur=iso(monday(TODAY().slice(0,7)===iso(cur).slice(0,7)?new Date():cur));if(calView==='agenda'){agStart=TODAY().slice(0,7)===iso(cur).slice(0,7)?TODAY():iso(cur);agN=42}if(calView==='day'){const t=TODAY();dayCur=(t.slice(0,7)===iso(cur).slice(0,7))?t:iso(cur)}renderCal()});
 /* selettore mese/anno */
 let mpY=null;
@@ -1901,7 +1901,7 @@ let PYFROM=null;
 function subClose(){if(view==='pay'){PYPDF=null;PV='main';if(PYFROM==='set'){PYFROM=null;return go('set')}renderPay();scrollTo(0,0)}else if(view==='set'){$('#v-set').classList.remove('insec');scrollTo(0,0)}}
 function hSync(){const n=openLayers().length;while(hDepth<n){history.pushState({aps:++hDepth},'')}if(hDepth>n){hSkip++;history.go(-(hDepth-n));hDepth=n}}
 addEventListener('popstate',()=>{if(ask.open&&Date.now()-(ask.t0||0)>600){ask.open();history.pushState({l:1},'');return}if(hSkip>0){hSkip--;return}hDepth=Math.max(0,hDepth-1);const L=openLayers()[0];
- if(L==='qs')qsClose();else if(L==='modal')closeModal();else if(L==='nav')closeNav();else if(L==='day'){calView='month';renderCal()}else if(L==='sub')subClose();else if(L==='view')go('cal');
+ if(L==='qs')qsClose();else if(L==='modal')closeModal();else if(L==='nav')closeNav();else if(L==='day'){calView='month';if(dayRet&&dayRet.d===dayCur){cur=new Date(dayRet.m);miniM=new Date(cur)}dayRet=null;renderCal()}else if(L==='sub')subClose();else if(L==='view')go('cal');
  setTimeout(()=>{const n=openLayers().length;if(n>hDepth)hSync()},0)});
 {new MutationObserver(()=>{const m=$('#modal');if(!m.classList.contains('open')&&m.classList.contains('full'))m.classList.remove('full')}).observe($('#modal'),{attributes:true,attributeFilter:['class']});const mo=new MutationObserver(()=>setTimeout(hSync,0));mo.observe($('#modal'),{attributes:true,attributeFilter:['class']});mo.observe(document.body,{attributes:true,attributeFilter:['class']});mo.observe($('#v-set'),{attributes:true,attributeFilter:['class']})}
 /* drawer laterale (mobile) */
