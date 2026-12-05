@@ -577,7 +577,8 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .aboutB{display:grid;grid-template-columns:1fr 1fr;gap:8px}.aboutB>*{display:flex;align-items:center;justify-content:center;gap:6px;height:38px;border-radius:19px;font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap;padding:0 10px}
 .aboutB button{border:1px solid var(--line);background:var(--surf2);color:var(--tx)}.aboutB a{background:#FF5E5B;color:#fff;border:0}.aboutB>*:active{transform:scale(.97)}
 .py-side{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;color:var(--tx)}.py-side b{font-size:16px;font-weight:600;color:var(--tx2);font-variant-numeric:tabular-nums;white-space:nowrap}.py-side em{font-style:normal;color:var(--mut);font-weight:400;margin-left:2px}.py-side a{color:var(--acc);font-weight:600;text-decoration:none;white-space:nowrap}
-#ndNav nav button[data-v="pay"],#ndNav nav button[data-v="fer"]{display:none}#ndSide #sideFerCard{padding:10px 12px!important}#ndSide #sidePayCard{padding:10px 12px!important}
+#ndNav nav button[data-v="pay"],#ndNav nav button[data-v="fer"]{display:none}#ndSide #sideFerCard,#ndSide #sideMapCard{padding:10px 12px!important}
+.pqIn{display:flex;gap:6px}.pqIn input{flex:1}.pqIn button{width:40px;padding:0}.pqS:empty{display:none}.pqS{border:1px solid var(--line);border-radius:10px;margin-top:4px;overflow:hidden;background:var(--surf)}.pqS button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:9px 12px;font-size:14px}.pqS button:last-child{border-bottom:0}.pqS b{font-weight:500;color:var(--tx2)}.pqS small{color:var(--mut)}#ndSide #sidePayCard{padding:10px 12px!important}
 .askB{margin-top:8px;font-size:14.5px;color:var(--mut);line-height:1.45;white-space:pre-line}.askB.html{white-space:normal;max-height:62vh;overflow:auto}.askC{display:block;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--tx)}.askC b{display:block;font-weight:600;color:var(--tx2);font-size:14.5px}.askC small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}.stInfo h5{margin:10px 0 4px;font-size:13.5px;color:var(--tx)}.stInfo ul{margin:0;padding-left:18px}.stInfo li{margin:3px 0;font-size:13.5px}.stInfo .ok{color:var(--ok)}.stInfo .no{color:var(--bad)}.stInfo p{margin:10px 0 0;font-size:12.5px}.stLink{background:none;border:0;padding:0;margin-top:6px;color:var(--acc);font:inherit;font-size:13.5px;cursor:pointer;text-decoration:underline}.askF{margin-top:12px}.askF input{width:100%}
 .askA{display:flex;flex-direction:column-reverse;gap:8px;margin-top:18px}.askA button{width:100%;padding:12px;border-radius:12px;font-size:15px;font-weight:500}.askA .askNo{border:1px solid var(--line);background:none}.askA .askOk.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
 @media (min-width:600px){.askA{flex-direction:row;justify-content:flex-end}.askA button{width:auto;padding:9px 18px}}
@@ -737,6 +738,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     <div class="sideCard"><h4 id="sbTitle"></h4><div id="sideBal"></div></div>
     <div class="sideCard" id="sidePayCard" style="cursor:pointer" title="Apri le buste paga"><div id="sidePay"></div></div>
     <div class="sideCard" id="sideFerCard" style="cursor:pointer" title="Ferie intelligenti"><div id="sideFer"></div></div>
+    <div class="sideCard" id="sideMapCard" style="cursor:pointer" title="Mappa perquisizioni"><div id="sideMap"></div></div>
     <div class="sideCard" id="sideTrnCard" style="cursor:pointer" title="Apri le giornate di aggiornamento"><h4 id="stTitle"></h4><div id="sideTrn"></div></div>
   </aside>
   <div>
@@ -790,6 +792,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 <!-- BUSTE PAGA -->
 <section class="view" id="v-pay"><div class="setwrap" id="payWrap"></div></section>
 <section class="view" id="v-fer"><div class="setwrap" id="ferWrap"></div></section>
+<section class="view" id="v-map"><div class="setwrap" id="mapWrap"></div></section>
 
 <!-- CERCA -->
 <section class="view" id="v-find"><div class="setwrap">
@@ -1855,7 +1858,7 @@ function renderEmpty(){
  $('#ebRestore').onclick=()=>$('#bkFile').click();
  $('#ebClose').onclick=()=>{emptyDismissed=true;renderEmpty()};
 }
-function renderSide(y){renderSide_0(y);sideLayout();sidePay();sideFer()}
+function renderSide(y){renderSide_0(y);sideLayout();sidePay();sideFer();sideMap()}
 function sideLayout(){const t=$$('#sideBal>.prog'),n=t.length;if(!n)return;const rows=Math.ceil(n/4),base=Math.floor(n/rows),ex=n%rows;let i=0;for(let r=0;r<rows;r++){const c=base+(r<ex?1:0);for(let k=0;k<c&&i<n;k++,i++)t[i].style.gridColumn=`span ${12/c}`}}
 function renderSide_0(y){
  const u=usage(y),a=allowFor(y),L=pbLedger(),TD=trnDates(y),LC=coLedger(),PU=usage(y,null,TOMORROW());a.co+=coCarry(y,LC);
@@ -2153,7 +2156,7 @@ let PQ0=null;
 const hasPerq=()=>(E.tags||[]).some(x=>/^perquisiz/i.test(x));
 function perqMini(){const box=$('#ePerq');if(!box)return;PQ0=null;if(!hasPerq()){box.innerHTML='';return}
  const r=parseR(E.ranges),st=r.length?fmtT(Math.min(...r.map(x=>x[0]))):'';
- box.innerHTML=`<div class="card perqC"><div class="row" style="align-items:center;gap:8px;flex-wrap:nowrap"><span class="grow">🚪 <b style="font-weight:500;color:var(--tx2)">Perquisizione</b>${st?` · entrata alle <b>${st}</b>`:''}</span><button data-perqopen>Modifica orario</button></div></div>`}
+ box.innerHTML=`<div class="card perqC"><div class="row" style="align-items:center;gap:8px;flex-wrap:nowrap"><span class="grow">🚪 <b style="font-weight:500;color:var(--tx2)">Perquisizione</b>${st?` · entrata alle <b>${st}</b>`:''}</span><button data-perqopen>Modifica orario</button></div>${pqHtml()}</div>`;geoLoad().catch(()=>{})}
 function perqAsk(show,reopen){
  const box=$('#ePerq'); if(!show){perqMini();return}
  const base=perqBase(), rientro=parseR(base).length>1, pl=parseR(base), ps=pl.length?Math.min(...pl.map(x=>x[0])):null;
@@ -2612,6 +2615,7 @@ function collectDay(){
  if(!$('#eNote'))return;
  E.cambioNote=$('#eCambioNote').value.trim(); E.calNote=$('#eCalNote').value.trim();
  E.note=$('#eNote').value.trim(); if($('#eOpNote'))E.opNote=$('#eOpNote').value.trim();
+ if($('#ePqA'))E.pqAddr=$('#ePqA').value.trim(); if(!hasPerq()){delete E.pqLoc;delete E.pqAddr}
  if(E.seRanges&&parseR(E.seRanges).length)E.stra=rangesH(E.seRanges);
  if(E.recRanges!==undefined){if(parseR(E.recRanges).length)E.rec=rangesH(E.recRanges);else{delete E.recRanges}}
  if(E.trn.length){E.buono=0;E.cambio=false}else if(!E.buonoMan)E.buono=calcBuono(E,shiftById(E.shiftId));
@@ -2846,7 +2850,7 @@ function sortPlans(){T.plans.sort((a,b)=>a.from.localeCompare(b.from))}
 const swPick=c=>`<div class="swp"><input type="hidden" data-k="color" value="${c}">${Object.keys(PAL).map(k=>`<i data-sw="${k}" class="${k===c?'on':''}" style="--c:${PAL[k]}" title="${PALN[k]}"></i>`).join('')}</div>`;
 const qn=t=>(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
 const SECN={pro:'Profilo',tur:'Turni e regole',spe:'Spettanze e aggiornamenti',att:'Attività',ind:'Indennità',dat:'Dati e backup'};
-const SQX=[['buste paga cedolino netto stipendio importi tariffe straordinario fesi','Buste paga','Importi, tariffe, dati del cedolino','pay'],['ferie intelligenti ponti vacanze','Ferie intelligenti','Proposte di ponti e vacanze','fer']];
+const SQX=[['buste paga cedolino netto stipendio importi tariffe straordinario fesi','Buste paga','Importi, tariffe, dati del cedolino','pay'],['ferie intelligenti ponti vacanze','Ferie intelligenti','Proposte di ponti e vacanze','fer'],['mappa perquisizioni luoghi comuni','Mappa perquisizioni','Comuni delle perquisizioni','map']];
 function setSearch(q){const box=$('#setQR');const n=qn(q);if(n.length<2){box.innerHTML='';return}const ws=n.split(' '),res=[];
  $$('#v-set .card[data-vp]').forEach(c=>{const h=c.querySelector('h4');if(!h)return;const sec=c.dataset.vp,title=h.textContent.trim();
   const els=[h,...c.querySelectorAll('label,summary,.seg button,.swt span,p.mut b')];let best=null;
@@ -2860,7 +2864,7 @@ function setSearch(q){const box=$('#setQR');const n=qn(q);if(n.length<2){box.inn
 let SQ=[];
 $('#setQ').addEventListener('input',e=>setSearch(e.target.value));
 $('#setQR').addEventListener('click',e=>{const b=e.target.closest('[data-sq]');if(!b)return;const r=SQ[+b.dataset.sq];if(!r)return;$('#setQ').value='';$('#setQR').innerHTML='';
- if(r.ext==='pay'){PV=S.pay.cfg?'imp':'intro';PYFROM=S.pay.cfg?'set':null;return go('pay')}if(r.ext==='fer'){FER.list=null;return go('fer')}
+ if(r.ext==='pay'){PV=S.pay.cfg?'imp':'intro';PYFROM=S.pay.cfg?'set':null;return go('pay')}if(r.ext==='fer'){FER.list=null;return go('fer')}if(r.ext==='map'){MAPV.sel=null;return go('map')}
  const t=$(`#setTabs [data-vt="${r.sec}"]`);t&&t.click();$('#v-set').classList.add('insec');$('#setBack').textContent='‹ '+(SECN[r.sec]||'Impostazioni');
  setTimeout(()=>{const el=r.el&&r.el.offsetParent?r.el:r.c;el.scrollIntoView?.({block:'center',behavior:'smooth'});r.c.classList.remove('qflash');void r.c.offsetWidth;r.c.classList.add('qflash');const d=r.el?.closest?.('details');if(d)d.open=true},60)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b){const t=$(`#setTabs [data-vt="${b.dataset.sec}"]`);t&&t.click();$('#v-set').classList.add('insec');$('#setBack').textContent='‹ '+b.querySelector('b').textContent;scrollTo(0,0)}
@@ -3648,6 +3652,55 @@ document.addEventListener('click',async e=>{const t=e.target;
 document.addEventListener('change',async e=>{const t=e.target;const L=LOCK.get();if(!L)return;
  if(t.id==='lkAfter'){L.after=+t.value;LOCK.set(L)}
  if(t.id==='lkBio'){if(t.checked){try{L.bio=await bioEnroll();LOCK.set(L);toast('Impronta attivata')}catch{t.checked=false;toast('Impronta non attivata')}}else{L.bio='';LOCK.set(L)}}});
+/* ===== Luogo perquisizioni e mappa ===== */
+let GEO=null,GEOP=null;
+function geoLoad(){if(GEO)return Promise.resolve(GEO);if(GEOP)return GEOP;GEOP=fetch('data/geo-it.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{j.list=j.c.split('\n').map(l=>{const[c,p,la,lo,sa]=l.split('|');return{c,p,la:+la,lo:+lo,sa:+sa,n:qn(c)}});GEO=j;return j}).catch(e=>{GEOP=null;throw e});return GEOP}
+function pqSuggest(q){const box=$('#ePqS');if(!box)return;const n=qn(q);if(n.length<2||!GEO){box.innerHTML='';return}
+ const L=GEO.list,a=L.filter(x=>x.n.startsWith(n)),b=L.filter(x=>!x.n.startsWith(n)&&x.n.includes(n)),R=[...a.sort((x,y)=>y.sa-x.sa||x.c.length-y.c.length),...b].slice(0,6);
+ box.innerHTML=R.length?R.map((x,i)=>`<button type="button" data-pqi="${L.indexOf(x)}"><b>${esc(x.c)}</b> <small>${x.p}</small></button>`).join(''):'<div class="mut s" style="padding:8px 10px">Comune non trovato</div>'}
+function pqHtml(){const L=E.pqLoc;return `<div class="pqBox"><div class="mut s" style="margin:10px 0 4px">📍 Comune della perquisizione</div>
+ <div class="pqIn"><input id="ePqC" autocomplete="off" placeholder="Scrivi il comune" value="${esc(L?L.c+' ('+L.p+')':'')}">${L?'<button type="button" data-pqx aria-label="Togli">✕</button>':''}</div><div id="ePqS" class="pqS"></div>
+ <div class="mut s" style="margin:8px 0 4px">Indirizzo <small>(facoltativo, resta solo nella giornata)</small></div><input id="ePqA" placeholder="Via, numero civico" value="${esc(E.pqAddr||'')}"></div>`}
+document.addEventListener('input',e=>{if(e.target.id==='ePqA'){E.pqAddr=e.target.value.trim();return}if(e.target.id!=='ePqC')return;const v=e.target.value;if(E.pqLoc&&v!==E.pqLoc.c+' ('+E.pqLoc.p+')')delete E.pqLoc;geoLoad().then(()=>pqSuggest(v)).catch(()=>{$('#ePqS').innerHTML='<div class="mut s" style="padding:8px 10px">Elenco comuni non disponibile offline: riapri l\'app con internet una volta</div>'})});
+const pqClick=e=>{const b=e.target.closest('[data-pqi]');if(b){e.stopPropagation();const x=GEO.list[+b.dataset.pqi];E.pqLoc={c:x.c,p:x.p,la:x.la,lo:x.lo,sa:x.sa};$('#ePqC').value=x.c+' ('+x.p+')';$('#ePqS').innerHTML='';return}
+ if(e.target.closest('[data-pqx]')){e.stopPropagation();delete E.pqLoc;perqMini();setTimeout(()=>$('#ePqC')?.focus(),30)}};
+document.addEventListener('click',pqClick,true);
+/* vista mappa */
+let MAPV={y:null,sel:null};
+const pqDays=y=>[...DAYS.values()].filter(d=>d.pqLoc&&(!y||d.date.startsWith(y))&&(d.tags||[]).some(t=>/^perquisiz/i.test(t))).sort((a,b)=>b.date.localeCompare(a.date));
+async function renderMap(){const w=$('#mapWrap');if(!w)return;if(mqMob?.matches)$('#mTitle').textContent='Mappa perquisizioni';
+ const ys=[...new Set(pqDays().map(d=>d.date.slice(0,4)))].sort().reverse(),cy=TODAY().slice(0,4);if(!MAPV.y)MAPV.y=ys[0]||cy;
+ const D=pqDays(MAPV.y),G=new Map();D.forEach(d=>{const k=d.pqLoc.c+'|'+d.pqLoc.p;(G.get(k)||G.set(k,{...d.pqLoc,days:[]}).get(k)).days.push(d)});
+ const C=[...G.values()].sort((a,b)=>b.days.length-a.days.length),ita=C.some(x=>!x.sa);
+ let geo=null;try{geo=await geoLoad()}catch{}
+ let svg='';if(geo){const R=ita?geo.it:geo.sa;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;R.forEach(r=>r.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}));
+  const k=Math.cos((y0+y1)/2*Math.PI/180),W=(x1-x0)*k,H=y1-y0,S2=300/Math.max(W,H),P=([x,y])=>[((x-x0)*k*S2+6).toFixed(1),((y1-y)*S2+6).toFixed(1)],vw=W*S2+12,vh=H*S2+12,mx=Math.max(1,...C.map(c=>c.days.length));
+  svg=`<svg viewBox="0 0 ${vw.toFixed(0)} ${vh.toFixed(0)}" class="mapSvg" role="img" aria-label="Mappa">${R.map(r=>`<path d="M${r.map(p=>P(p).join(' ')).join('L')}Z"/>`).join('')}
+  ${C.map((c,i)=>{const[x,y]=P([c.lo,c.la]),rr=(ita?2.5:3.5)+Math.sqrt(c.days.length/mx)*(ita?7:9);return `<circle data-mapc="${i}" cx="${x}" cy="${y}" r="${rr.toFixed(1)}" class="${MAPV.sel===c.c+'|'+c.p?'on':''}"><title>${esc(c.c)}: ${c.days.length}</title></circle>`}).join('')}
+  ${(()=>{const done=[];return C.slice(0,6).map(c=>{const[x,y]=P([c.lo,c.la]);if(done.some(([a,b])=>Math.abs(a-x)<60&&Math.abs(b-y)<13))return '';done.push([+x,+y]);return `<text x="${(+x+((ita?2.5:3.5)+9*Math.sqrt(c.days.length/mx))+3).toFixed(1)}" y="${(+y+4).toFixed(1)}">${esc(c.c)}</text>`}).join('')})()}</svg>`}
+ const sel=C.find(c=>c.c+'|'+c.p===MAPV.sel);
+ const mo=sel?Array.from({length:12},(_,m)=>sel.days.filter(d=>+d.date.slice(5,7)===m+1).length):[],mm=Math.max(1,...mo);
+ w.innerHTML=`<style>
+ #v-map .mpTop{display:flex;gap:8px;align-items:center;margin-bottom:10px}#v-map .mpK{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}#v-map .mpK div{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:10px 12px}#v-map .mpK small{display:block;font-size:11.5px;color:var(--mut)}#v-map .mpK b{font-size:22px;font-weight:600;color:var(--tx2)}
+ #v-map .mpCard{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:10px;margin-bottom:10px}.mapSvg{display:block;width:100%;max-height:60vh}.mapSvg path{fill:var(--surf2);stroke:var(--mut);stroke-width:.6;stroke-linejoin:round}.mapSvg circle{fill:#1D9E75;fill-opacity:.75;stroke:#fff;stroke-width:1;cursor:pointer}.mapSvg circle.on{fill:#EF9F27;fill-opacity:.95}.mapSvg text{font-size:10px;fill:var(--tx2);paint-order:stroke;stroke:var(--surf);stroke-width:3px}
+ #v-map .mpL{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surf)}#v-map .mpL button{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:10px 12px;text-align:left}#v-map .mpL button:last-child{border-bottom:0}#v-map .mpL button.on{background:var(--accSoft)}#v-map .mpL i{width:10px;height:10px;border-radius:50%;background:#1D9E75;flex:none}#v-map .mpL span{flex:1;color:var(--tx2)}#v-map .mpL em{font-style:normal;color:var(--mut);font-size:13px}
+ #v-map .mpD h4{margin:0 0 2px;font-size:16px;font-weight:600;color:var(--tx2)}#v-map .mpBars{display:flex;align-items:flex-end;gap:4px;height:56px;margin:10px 0 2px}#v-map .mpBars div{flex:1;background:#1D9E75;border-radius:3px 3px 0 0;min-height:3px}#v-map .mpBars div.z{background:var(--line)}#v-map .mpM{display:flex;gap:4px;font-size:10.5px;color:var(--mut);margin-bottom:8px}#v-map .mpM span{flex:1;text-align:center}
+ </style>
+ <div class="mpTop"><span class="grow mut s">${ita?'Perquisizioni anche fuori dalla Sardegna: mappa d\'Italia':'Sardegna'}</span><select id="mapY" style="width:auto">${(ys.includes(cy)?ys:[cy,...ys]).map(y=>`<option ${y===MAPV.y?'selected':''}>${y}</option>`).join('')}</select></div>
+ <div class="mpK"><div><small>Perquisizioni con luogo</small><b>${D.length}</b></div><div><small>Comuni diversi</small><b>${C.length}</b></div></div>
+ ${!D.length?`<div class="card mut s">Nessuna perquisizione con il comune nel ${MAPV.y}. Quando segni «Perquisizione» in una giornata, compare il campo 📍 Comune.</div>`:''}
+ ${D.length&&geo?`<div class="mpCard">${svg}<div class="mut s" style="text-align:center;margin-top:4px">Tocca un cerchio o un comune per vedere le date</div></div>`:''}${D.length&&!geo?'<div class="card mut s">Mappa non disponibile offline: riapri l\'app con internet una volta.</div>':''}
+ ${sel?`<div class="mpCard mpD"><h4>${esc(sel.c)} <small class="mut">(${sel.p})</small></h4><div class="mut s">${sel.days.length} ${sel.days.length===1?'perquisizione':'perquisizioni'} nel ${MAPV.y}</div>
+  <div class="mpBars">${mo.map(v=>`<div class="${v?'':'z'}" style="height:${v?Math.max(8,v/mm*100):4}%"></div>`).join('')}</div><div class="mpM">${'GFMAMGLASOND'.split('').map(x=>`<span>${x}</span>`).join('')}</div>
+  <div class="mpL">${sel.days.map(d=>`<button data-mapd="${d.date}"><span><b style="font-weight:500">${parse(d.date).toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'})}</b> <small class="mut">${esc(d.ranges||'')}${d.pqAddr?' · '+esc(d.pqAddr):''}</small></span><em>›</em></button>`).join('')}</div></div>`:''}
+ ${C.length?`<h4 class="py-h">Comuni</h4><div class="mpL">${C.map((c,i)=>`<button data-mapc="${i}" class="${c===sel?'on':''}"><i></i><span>${esc(c.c)} <small class="mut">${c.p}</small></span><em>${c.days.length}</em></button>`).join('')}</div>`:''}
+ <p class="mut s" style="margin:10px 2px">Il comune e l'indirizzo restano solo sul telefono (e nel backup cifrato): non vengono inviati a servizi di mappe e non entrano nella condivisione della giornata.</p>`;
+ MAPV._C=C}
+$('#v-map').addEventListener('click',e=>{const c=e.target.closest('[data-mapc]');if(c){const x=MAPV._C[+c.dataset.mapc];const k=x.c+'|'+x.p;MAPV.sel=MAPV.sel===k?null:k;renderMap().then(()=>{if(MAPV.sel)$('#v-map .mpD')?.scrollIntoView?.({block:'nearest',behavior:'smooth'})});return}
+ const d=e.target.closest('[data-mapd]');if(d){go('cal');goDay(d.dataset.mapd)}});
+$('#v-map').addEventListener('change',e=>{if(e.target.id==='mapY'){MAPV.y=e.target.value;MAPV.sel=null;renderMap()}});
+function sideMap(){const el=$('#sideMap');if(!el)return;const n=pqDays(TODAY().slice(0,4)).length,tot=pqDays().length;$('#sideMapCard').hidden=!tot&&!(S.tags||[]).some(t=>/^perquisiz/i.test(t));el.innerHTML=`<div class="py-side"><span>🗺️ Mappa perquisizioni</span><b>${n} <em>›</em></b></div>`}
+document.addEventListener('click',e=>{if(e.target.closest('#sideMapCard')){closeNav&&closeNav();MAPV.sel=null;go('map')}});
 function sidePay(){const el=$('#sidePay');if(!el)return;try{PYTAX=S.pay.cfg?payTaxProj():null}catch(e){PYTAX=null}
  if(!S.pay.cfg){el.innerHTML=`<div class="py-side"><span>💶 Buste paga</span><a href="#" data-gopay>Configura ›</a></div>`;return}
  try{const b=payBusta(payNext());el.innerHTML=`<div class="py-side"><span>💶 Busta di ${ymLbl(b.m).split(' ')[0].toLowerCase()}</span><b>≈ ${eur(b.tot)} € <em>›</em></b></div>`}catch(e){el.innerHTML=''}}
@@ -3739,10 +3792,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('#themeSeg [data-
 
 /* ===== Navigazione ===== */
 let view='cal';
-async function go(v){if(v==='fer'&&view!=='fer')FER.list=null;if(v==='cal')setTimeout(()=>scrollTo(0,0),0);if(v!==view)um('sezione',{nome:v});if(view==='set'&&v!=='set'&&setDirty){setDirty=false;if(await ask('Hai modifiche alle impostazioni non salvate.\n\nOK = Salva · Annulla = esci senza salvare'))$('#saveSet').onclick()}view=v;document.body.classList.toggle('calmode',v==='cal');if(v==='set')$('#v-set').classList.remove('insec');setTimeout(()=>{hSync();hdrMode()},0);if(mqMob?.matches&&v!=='cal')$('#mTitle').textContent={sum:'Riepilogo',find:'Cerca',set:'Impostazioni',pay:'Buste paga',fer:'Ferie intelligenti'}[v];if(v==='set'){T=structuredClone(S);alYear=cur.getFullYear();setDirty=false}$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('.fab').style.visibility=v==='cal'?'':'hidden';refresh();scrollTo(0,0)}
+async function go(v){if(v==='fer'&&view!=='fer')FER.list=null;if(v==='cal')setTimeout(()=>scrollTo(0,0),0);if(v!==view)um('sezione',{nome:v});if(view==='set'&&v!=='set'&&setDirty){setDirty=false;if(await ask('Hai modifiche alle impostazioni non salvate.\n\nOK = Salva · Annulla = esci senza salvare'))$('#saveSet').onclick()}view=v;document.body.classList.toggle('calmode',v==='cal');if(v==='set')$('#v-set').classList.remove('insec');setTimeout(()=>{hSync();hdrMode()},0);if(mqMob?.matches&&v!=='cal')$('#mTitle').textContent={sum:'Riepilogo',find:'Cerca',set:'Impostazioni',pay:'Buste paga',fer:'Ferie intelligenti',map:'Mappa perquisizioni'}[v];if(v==='set'){T=structuredClone(S);alYear=cur.getFullYear();setDirty=false}$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('.fab').style.visibility=v==='cal'?'':'hidden';refresh();scrollTo(0,0)}
 $$('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 function refreshBg(){if(view==='cal')renderCal();else if(view==='sum')renderSum()}
-function refresh(){({cal:renderCal,sum:renderSum,find:renderFind,set:renderSet,pay:renderPay,fer:renderFer})[view]();if(view==='set'){FS.ui();cbUi()}}
+function refresh(){({cal:renderCal,sum:renderSum,find:renderFind,set:renderSet,pay:renderPay,fer:renderFer,map:renderMap})[view]();if(view==='set'){FS.ui();cbUi()}}
 
 async function undoRun(l,f,a){UNDO.begin(l);try{return await f(...a)}finally{UNDO.end()}}
 async function load(){
