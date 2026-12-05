@@ -1075,6 +1075,7 @@ const nightH=d=>{if(!d||d.status!=='lavoro')return 0;const W=[[0,360],[1320,1800
 /* fascia continuativa più lunga (per l'esterna servono almeno 3 ore continuative) */
 const longestCont=d=>{const r=[...parseR(d.ranges),...parseR(d.seRanges),...parseR(spR(d))].sort((a,b)=>a[0]-b[0]);let best=0,cs=null,ce=null;r.forEach(([a,b])=>{if(cs===null||a>ce){cs=a;ce=b}else ce=Math.max(ce,b);best=Math.max(best,ce-cs)});return best/60};
 const ICONS={'pattuglia':'🚔','uscita':'🚶','fascicoli':'🗂️','ufficio':'🏢','perquisizione':'🚪','analisi forense':'💻','notifica':'📨','udienza':'⚖️','sopralluogo':'📍','interrogatorio':'🗣️','trasferta':'🚗','formazione':'🎓','reperibilità':'📟','360 c.p.p.':'🔬','sit':'📝','analisi dispositivi':'📱','servizio esterno':'🚓','foglio di viaggio':'🧾','ordine pubblico':'🛡️','indagini':'🕵️','arresto':'🚨','scorta':'🚘','intercettazioni':'🎧','sequestro':'📦','denuncia':'📄','vigilanza poste':'📮','monitoraggio':'🖥️','sottocopertura':'🕶️','telelaser':'📡','autovelox':'📸','controllo officine':'🔧','deleghe di indagine':'📂','esecuzione provvedimenti':'📜','vigilanza':'👮','sala operativa':'🎛️','coordinamento':'🧭','registro eventi':'📒','tutela':'🛡️','ordinanze':'📜','pratiche':'📁','protocollo':'📥','rassegna stampa':'📰','manutenzione':'🔧','magazzino':'📦','mezzi':'🚙','sportello':'🪟','misure di prevenzione':'⚖️','ammonimento':'☝️','foglio di via':'📜','controllo sorvegliati':'👁️','permessi di soggiorno':'🪪','espulsione':'✈️','licenze':'📜','armi':'🔫','controllo esercizi':'🏪','stadio':'🏟️','controllo del territorio':'🚓','vigilanza obiettivi':'🏛️','addestramento':'🎯','intervento':'🚨','supporto operativo':'🤝','bonifica':'🧯','intervento ordigno':'💣','brillamento':'💥','ricerca stupefacenti':'🐕','ricerca esplosivi':'🐕','ricerca persone':'🔦','pattuglia a cavallo':'🐎','rappresentanza':'🎖️','pattugliamento costiero':'🚤','ricerca subacquea':'🤿','soccorso':'🛟','controllo diportisti':'⛵','missione di volo':'🚁','ricognizione':'🛰️','analisi forensi':'💻','notifiche':'📨','accertamenti':'🔎','centralino':'☎️','convegni':'🎤','fotosegnalamento':'🖐️','rilievi dattiloscopici':'🖐️','repertamento':'🧪','fotografia giudiziaria':'📷','relazione tecnica':'📑','pedinamento':'👣','appostamento':'👀','intervento 113':'🚨','controllo persone':'🪪','controllo documenti':'🪪','posto di controllo':'🚧','rilievo incidente':'💥','manifestazione':'📣','informativa':'📄','controllo frontiera':'🛂','respingimento':'⛔','accompagnamento':'🚐','scorta treni':'🚆','vigilanza stazione':'🚉','speed marathon':'🏎️','alcohol & drugs':'🍷','seatbelt':'🔒','focus on the road':'📵','truck & bus':'🚛','two-wheelers':'🏍️','safety days':'🦺','stragi del sabato sera':'🌙','taxi e ncc':'🚕','adr merci pericolose':'☣️','animali vivi':'🐄','pneumatici':'🛞','trasporto eccezionale':'🚚','gite sicure':'🚌','cabotaggio':'🌍','rifiuti e ambiente':'♻️'};
+const tagL=(t,x)=>ico(t)+' '+t+(/^perquisiz/i.test(t)&&x&&x.pqLoc?' · '+x.pqLoc.c:'');
 const ico=n=>ICONS[(n||'').toLowerCase().trim()]||(/perquis/i.test(n)?'🚪':/analis/i.test(n)?'💻':/udienz|tribunal/i.test(n)?'⚖️':'•');
 const odsTxt=ds=>`${odsN(ds)}/${ds.slice(0,4)}`;
 const odsN=ds=>{const d=parse(ds);return Math.round((d-new Date(d.getFullYear(),0,1))/864e5)+1};
@@ -1441,7 +1442,7 @@ function cellEvents(x){
   if(x.op)ln.push([C.ext,'🛡 OP '+(x.op==='fuoriP'?'fuori sede (pern.)':x.op==='fuori'?'fuori sede':'in sede')+(x.opNote?': '+x.opNote:'')]);
   S.ind.forEach(i=>{if(i.rec==='no'&&!i.cal&&indVal(x,i))ln.push([C.ind,indIco(i.name)+' '+i.name])});
   (x.acts||[]).forEach(a=>ln.push([actCol(a.t),(a.from?a.from+' ':'')+ico(a.t)+' '+a.t+(a.txt?': '+a.txt:''),0,0,'att']));
-  if(x.tags?.length)ln.push([C.tag,x.tags.map(t=>ico(t)+' '+t).join(', '),0,0,'att']);
+  if(x.tags?.length)ln.push([C.tag,x.tags.map(t=>tagL(t,x)).join(', '),0,0,'att']);
   if(x.note)ln.push([C.tag,'📝 '+x.note]);
  }else if(x.status==='riposo')ev.push({ghost:1,t:isHol(x.date)?holName(x.date):''});
  else ev.push({k:'ass',h:x.status==='festivo',c:col(STCOL[x.status]),lt:LIGHT.has(STCOL[x.status]),t:x.status==='festivo'&&isHol(x.date)?holName(x.date):SHORT[x.status]});
@@ -1531,7 +1532,7 @@ function agItems(x){const it=[],A=(k,c,t,sub='')=>it.push({k,c,t,sub});
   const ind=[];if(x.op)ind.push('🛡 OP '+(x.op==='fuoriP'?'fuori sede (pern.)':x.op==='fuori'?'fuori sede':'in sede'));if(x.esterna)ind.push('🚓 Esterna');if(x.fdv)ind.push('🧾 F. viaggio');{const n=nightH(x);if(n)ind.push('🌙 Notturno '+fmtH(n))}
   (S.ind||[]).forEach(i=>{if(i.rec==='month')return;const v=indVal(x,i);if(v)ind.push(indIco(i.name)+' '+i.name.replace(/\s*\(.*\)$/,'')+(v===true?'':': '+v))});
   if(ind.length)A('ind',C.ind,ind.join(' · '));
-  if(x.tags?.length)A('att',C.tag,x.tags.map(t=>ico(t)+' '+t).join(' · '));
+  if(x.tags?.length)A('att',C.tag,x.tags.map(t=>tagL(t,x)).join(' · '));
  }else if(x.status==='riposo'){if(isHol(x.date))A('ass',C.al,'🎉 '+holName(x.date),'festivo');else A('turni','','Riposo')}
  else A('ass',col(STCOL[x.status]||'graphite'),x.status==='festivo'&&isHol(x.date)?'🎉 '+holName(x.date):STATI[x.status]);
  (x.acts||[]).forEach(a=>A('att',actCol(a.t),(a.from?a.from+' ':'')+ico(a.t)+' '+a.t,a.txt||''));
@@ -1685,7 +1686,7 @@ function dayItems(x){
  const L=[],R2=[];
  if(isWork(x)){const sh=shiftById(x.shiftId),c=sh?col(sh.color):PAL.graphite;
   const rr=parseR(x.ranges);
-  const det=[x.buono?(x.buono>1?'🍽🍽 Doppio buono':'🍽 Buono'):'',+x.mp>0?(x.mp>1?'🥪 2 mancati pasti':'🥪 Mancato pasto'):'',isChange(x)?'C.T.':'',x.esterna?'🚓 Esterna':'',x.fdv?'🧾 F. viaggio':'',...(x.tags||[]).map(t=>ico(t)+' '+t)].filter(Boolean);
+  const det=[x.buono?(x.buono>1?'🍽🍽 Doppio buono':'🍽 Buono'):'',+x.mp>0?(x.mp>1?'🥪 2 mancati pasti':'🥪 Mancato pasto'):'',isChange(x)?'C.T.':'',x.esterna?'🚓 Esterna':'',x.fdv?'🧾 F. viaggio':'',...(x.tags||[]).map(t=>tagL(t,x))].filter(Boolean);
   rr.forEach(([a,b],i)=>L.push({a,b,c,lt:sh&&LIGHT.has(sh.color),t:i?'Rientro':(x.trn?.length?'Aggiornamento':'Servizio'),k:'shift',det:i?[]:det}));
   if(rr.length){const a0=Math.min(...rr.map(r=>r[0])),b1=Math.max(...rr.map(r=>r[1]));
    [['pb','pbPos','Permesso breve',C.pm],['p104h','p104Pos','Permesso L.104',col('flamingo')],['sind','sindPos','Perm. sindacale',C.pm],['studioh','studioPos','Perm. studio',col('blueberry')]].forEach(([k,pk,lab,cc])=>{const h=+x[k]||0;if(!h)return;
@@ -1895,7 +1896,7 @@ function renderToday(){const t=TODAY(),x=dayOf(t),sh=shiftById(x.shiftId),dt=new
  const c=w?(sh?col(sh.color):PAL.graphite):col(STCOL[x.status]||'graphite');
  $('#sideToday').innerHTML=`<div class="tdBox" data-go="${t}"><div class="tdShift" style="--c:${c}"><span>Oggi · ${dt.toLocaleDateString('it-IT',{weekday:'short',day:'numeric',month:'short'})}${isHol(t)?' · 🎉 '+esc(holName(t)):''}</span><b>${esc(w?(x.ranges||'—'):STATI[x.status])}</b></div><i class="tdGo">›</i></div>
   ${xs.length?`<div class="chips" style="margin-top:6px;gap:4px">${xs.map(([c,l])=>`<span class="b" style="--c:${c}">${esc(l)}</span>`).join('')}</div>`:''}
-  ${(x.tags||[]).length?`<div class="mut s" style="margin-top:4px">${esc(x.tags.map(z=>ico(z)+' '+z).join(' · '))}</div>`:''}
+  ${(x.tags||[]).length?`<div class="mut s" style="margin-top:4px">${esc(x.tags.map(z=>tagL(z,x)).join(' · '))}</div>`:''}
   ${x.note?`<div class="s" style="margin-top:4px">📝 ${esc(x.note)}</div>`:''}
   ${motto(t,x)?`<div class="motto">${motto(t,x)}</div>`:''}`}
 function renderMini(){
@@ -2776,7 +2777,7 @@ function buildPrint(){
  ${rows.map(({d,x})=>{const pr=plannedRanges(d.date);return `<tr><td class="d"><b>${parse(d.date).toLocaleDateString('it-IT',{weekday:'short',day:'2-digit',month:'2-digit'})}</b><small>Ord. di Servizio n. ${odsTxt(d.date)}</small></td>
   <td>${isWork(d)?`<b>${esc(d.ranges||'—')}</b>${pr&&pr!==d.ranges?`<br><s class="mutp">${esc(pr)}</s>`:''}${d.seRanges?`<br>(${esc(d.seRanges)} SE)`:''}${spR(d)?`<br>(${esc(spR(d))} SP)`:''}`:esc(STATI[d.status])}</td>
   <td>${x.map(([c,l])=>`<span class="pb" style="--c:${c}">${esc(l)}</span>`).join('')||'<span class="mutp">—</span>'}</td>
-  <td>${esc(d.tags.map(t=>ico(t)+' '+t).join(', '))}${d.calNote?`<div>✎ ${esc(d.calNote)}</div>`:''}${d.note?`<div class="mutp">${esc(d.note)}</div>`:''}${d.cambioNote?`<div class="mutp">⇄ ${esc(d.cambioNote)}</div>`:''}</td></tr>`}).join('')||'<tr><td colspan="4" class="mutp">Nessuna giornata.</td></tr>'}
+  <td>${esc(d.tags.map(t=>tagL(t,d)).join(', '))}${d.calNote?`<div>✎ ${esc(d.calNote)}</div>`:''}${d.note?`<div class="mutp">${esc(d.note)}</div>`:''}${d.cambioNote?`<div class="mutp">⇄ ${esc(d.cambioNote)}</div>`:''}</td></tr>`}).join('')||'<tr><td colspan="4" class="mutp">Nessuna giornata.</td></tr>'}
  </tbody></table></div>
  <div class="pr-sign"><div>Luogo e data</div><div>${S.userName?esc(S.userName):'Firma'}</div></div>`;
 }
