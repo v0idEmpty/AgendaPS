@@ -578,6 +578,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .aboutB button{border:1px solid var(--line);background:var(--surf2);color:var(--tx)}.aboutB a{background:#FF5E5B;color:#fff;border:0}.aboutB>*:active{transform:scale(.97)}
 .py-side{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;color:var(--tx)}.py-side b{font-size:16px;font-weight:600;color:var(--tx2);font-variant-numeric:tabular-nums;white-space:nowrap}.py-side em{font-style:normal;color:var(--mut);font-weight:400;margin-left:2px}.py-side a{color:var(--acc);font-weight:600;text-decoration:none;white-space:nowrap}
 #ndNav nav button[data-v="pay"],#ndNav nav button[data-v="fer"]{display:none}#ndSide #sideFerCard,#ndSide #sideMapCard{padding:10px 12px!important}
+.carBox{display:flex;align-items:center;gap:8px;margin:8px 0 4px}.carBox span{font-size:18px}.carBox select{flex:1}.carList{border:1px solid var(--line);border-radius:12px;overflow:hidden}.carRow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line)}.carRow:last-child{border-bottom:0}.carRow b{font-weight:500;color:var(--tx2)}.carRow code{font-size:12.5px;background:var(--surf2);padding:2px 6px;border-radius:6px;letter-spacing:.5px}.carRow button{padding:4px 8px;font-size:12.5px}
 .pqIn{display:flex;gap:6px}.pqIn input{flex:1}.pqIn button{width:40px;padding:0}.pqS:empty{display:none}.pqS{border:1px solid var(--line);border-radius:10px;margin-top:4px;overflow:hidden;background:var(--surf)}.pqS button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:9px 12px;font-size:14px}.pqS button:last-child{border-bottom:0}.pqS b{font-weight:500;color:var(--tx2)}.pqS small{color:var(--mut)}#ndSide #sidePayCard{padding:10px 12px!important}
 .askB{margin-top:8px;font-size:14.5px;color:var(--mut);line-height:1.45;white-space:pre-line}.askB.html{white-space:normal;max-height:62vh;overflow:auto}.askC{display:block;width:100%;text-align:left;margin:0 0 8px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--tx)}.askC b{display:block;font-weight:600;color:var(--tx2);font-size:14.5px}.askC small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}.stInfo h5{margin:10px 0 4px;font-size:13.5px;color:var(--tx)}.stInfo ul{margin:0;padding-left:18px}.stInfo li{margin:3px 0;font-size:13.5px}.stInfo .ok{color:var(--ok)}.stInfo .no{color:var(--bad)}.stInfo p{margin:10px 0 0;font-size:12.5px}.stLink{background:none;border:0;padding:0;margin-top:6px;color:var(--acc);font:inherit;font-size:13.5px;cursor:pointer;text-decoration:underline}.askF{margin-top:12px}.askF input{width:100%}
 .askA{display:flex;flex-direction:column-reverse;gap:8px;margin-top:18px}.askA button{width:100%;padding:12px;border-radius:12px;font-size:15px;font-weight:500}.askA .askNo{border:1px solid var(--line);background:none}.askA .askOk.danger{background:var(--bad);color:#fff;border-color:var(--bad)}
@@ -921,6 +922,7 @@ button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     <h4 style="margin-top:14px">Registro attività</h4><p class="mut">Le voci del Registro attività, con descrizione libera, per giorno o su più giorni.</p>
     <textarea id="actIn" hidden></textarea><div class="led" data-led="actIn"></div>
   </div>
+  <div class="card" data-vp="att" id="carCard"></div>
   <div class="card" data-vp="ind">
     <h4>Indennità</h4>
     <p class="mut"><b>Manuale</b>: la segni tu nella giornata · <b>Automatica</b>: già segnata nei giorni di servizio scelti (la togli nel singolo giorno se serve) · <b>Mensile</b>: contata una volta al mese.</p>
@@ -1431,6 +1433,7 @@ function cellEvents(x){
   if(+x.mp>0)ln.push([C.buono,x.mp>1?'🥪 2 mancati pasti':'🥪 Mancato pasto']);
   if(x.stra>4&&!x.richiesta)ln.push([C.al,'⚠ Richiesta al dirigente']);
   if(x.esterna)ln.push([C.ext,'🚓 Esterna']);
+  if(x.car)ln.push([C.ext,carL(x.car)]);
   if(x.fdv)ln.push([C.fdv,'🧾 Foglio di viaggio']);
   {const n=nightH(x);if(n)ln.push([C.night,'🌙 Notturno '+fmtH(n)])}
   if(x.pb)ln.push([C.pm,'Perm. breve '+fmtH(x.pb)]);
@@ -1529,7 +1532,7 @@ function agItems(x){const it=[],A=(k,c,t,sub='')=>it.push({k,c,t,sub});
   if(spR(x))A('stra',C.sp,'📅 Programmato '+spR(x).replace(/,\s*/g,' · '),fmtH(spH(x)));
   const PK={pb:'pbPos',p104h:'p104Pos',sind:'sindPos',studioh:'studioPos'};const pm=[['pb','Perm. breve'],['p104h','104'],['sind','Sindacale'],['rec','Recupero'],['studioh','Studio']].filter(([k])=>+x[k]).map(([k,l])=>{const c=PK[k]&&permClock(x.ranges,x[k],x[PK[k]]==='in'?'in':'out');return l+' '+fmtH(+x[k])+(c&&c.t?` (${c.lab==='Entri alle'?'entrata':'uscita'} ${c.t})`:'')});if(pm.length)A('ass',C.pm,'⏳ '+pm.join(' · '));
   (x.trn||[]).forEach(id=>{const t=trnById(id);if(t)A('att',col(t.color),'🎯 '+t.name)});
-  const ind=[];if(x.op)ind.push('🛡 OP '+(x.op==='fuoriP'?'fuori sede (pern.)':x.op==='fuori'?'fuori sede':'in sede'));if(x.esterna)ind.push('🚓 Esterna');if(x.fdv)ind.push('🧾 F. viaggio');{const n=nightH(x);if(n)ind.push('🌙 Notturno '+fmtH(n))}
+  const ind=[];if(x.op)ind.push('🛡 OP '+(x.op==='fuoriP'?'fuori sede (pern.)':x.op==='fuori'?'fuori sede':'in sede'));if(x.esterna)ind.push('🚓 Esterna');if(x.car)ind.push(carL(x.car));if(x.fdv)ind.push('🧾 F. viaggio');{const n=nightH(x);if(n)ind.push('🌙 Notturno '+fmtH(n))}
   (S.ind||[]).forEach(i=>{if(i.rec==='month')return;const v=indVal(x,i);if(v)ind.push(indIco(i.name)+' '+i.name.replace(/\s*\(.*\)$/,'')+(v===true?'':': '+v))});
   if(ind.length)A('ind',C.ind,ind.join(' · '));
   if(x.tags?.length)A('att',C.tag,x.tags.map(t=>tagL(t,x)).join(' · '));
@@ -1686,7 +1689,7 @@ function dayItems(x){
  const L=[],R2=[];
  if(isWork(x)){const sh=shiftById(x.shiftId),c=sh?col(sh.color):PAL.graphite;
   const rr=parseR(x.ranges);
-  const det=[x.buono?(x.buono>1?'🍽🍽 Doppio buono':'🍽 Buono'):'',+x.mp>0?(x.mp>1?'🥪 2 mancati pasti':'🥪 Mancato pasto'):'',isChange(x)?'C.T.':'',x.esterna?'🚓 Esterna':'',x.fdv?'🧾 F. viaggio':'',...(x.tags||[]).map(t=>tagL(t,x))].filter(Boolean);
+  const det=[x.buono?(x.buono>1?'🍽🍽 Doppio buono':'🍽 Buono'):'',+x.mp>0?(x.mp>1?'🥪 2 mancati pasti':'🥪 Mancato pasto'):'',isChange(x)?'C.T.':'',x.esterna?'🚓 Esterna':'',x.car?carL(x.car):'',x.fdv?'🧾 F. viaggio':'',...(x.tags||[]).map(t=>tagL(t,x))].filter(Boolean);
   rr.forEach(([a,b],i)=>L.push({a,b,c,lt:sh&&LIGHT.has(sh.color),t:i?'Rientro':(x.trn?.length?'Aggiornamento':'Servizio'),k:'shift',det:i?[]:det}));
   if(rr.length){const a0=Math.min(...rr.map(r=>r[0])),b1=Math.max(...rr.map(r=>r[1]));
    [['pb','pbPos','Permesso breve',C.pm],['p104h','p104Pos','Permesso L.104',col('flamingo')],['sind','sindPos','Perm. sindacale',C.pm],['studioh','studioPos','Perm. studio',col('blueberry')]].forEach(([k,pk,lab,cc])=>{const h=+x[k]||0;if(!h)return;
@@ -2006,7 +2009,8 @@ function openDay(ds){
  <div class="pane" data-pane="att">
   <div class="wkonly">
    <div class="sect" style="margin-top:0"><span>✔︎ Cosa hai fatto</span><span class="mut s">tocca per segnare</span></div>
-   <div class="chips" id="eTags">${S.tags.map(t=>`<span class="chip ${E.tags.includes(t)?'on':''}" data-v="${esc(t)}">${ico(t)} ${esc(t)}</span>`).join('')}</div>
+   <div class="chips" id="eTags">${S.tags.map(t=>`<span class="chip ${E.tags.includes(t)?'on':''}" data-v="${esc(t)}">${ico(t)} ${esc(t)}</span>`).join('')}<span class="chip ${E.car?'on':''}" data-car>🚗 Auto</span></div>
+   <div id="eCar"></div>
    <div id="ePerq"></div>
   <div class="sect"><span>🗂 Registro attività</span><span class="mut s">con descrizione</span></div>
   <div class="addbox">
@@ -2039,7 +2043,7 @@ function openDay(ds){
  </div>
  </div>
  <div class="foot dfoot"><button class="ico" data-copy title="Copia questa giornata o la settimana su altre date" aria-label="Copia">📋</button><button class="danger ico" data-reset title="Svuota giornata: cancella tutto ciò che hai inserito e lascia solo l'orario di servizio" aria-label="Svuota giornata">🗑</button><span class="grow"></span><button data-cancel>Annulla</button><button class="pri" data-save id="eSave" disabled>Salva</button></div>`;
- dayTab='ora'; ACTSEL=''; indOn={}; absOpen=ABS.includes(E.status); renderActs(); rngAll(); perqMini(); syncModal(); $('#modal').classList.add('open','drawer'); collectDay(); daySnap=snapDay();
+ dayTab='ora'; ACTSEL=''; indOn={}; absOpen=ABS.includes(E.status); renderActs(); rngAll(); perqMini(); carMini(); syncModal(); $('#modal').classList.add('open','drawer'); collectDay(); daySnap=snapDay();
 }
 let dayTab='ora', absOpen=false, ACTSEL='';
 const PERM=[
@@ -2617,6 +2621,7 @@ function collectDay(){
  E.cambioNote=$('#eCambioNote').value.trim(); E.calNote=$('#eCalNote').value.trim();
  E.note=$('#eNote').value.trim(); if($('#eOpNote'))E.opNote=$('#eOpNote').value.trim();
  if($('#ePqA'))E.pqAddr=$('#ePqA').value.trim(); if(!hasPerq()){delete E.pqLoc;delete E.pqAddr}
+ if(!isWork(E))delete E.car;
  if(E.seRanges&&parseR(E.seRanges).length)E.stra=rangesH(E.seRanges);
  if(E.recRanges!==undefined){if(parseR(E.recRanges).length)E.rec=rangesH(E.recRanges);else{delete E.recRanges}}
  if(E.trn.length){E.buono=0;E.cambio=false}else if(!E.buonoMan)E.buono=calcBuono(E,shiftById(E.shiftId));
@@ -2777,7 +2782,7 @@ function buildPrint(){
  ${rows.map(({d,x})=>{const pr=plannedRanges(d.date);return `<tr><td class="d"><b>${parse(d.date).toLocaleDateString('it-IT',{weekday:'short',day:'2-digit',month:'2-digit'})}</b><small>Ord. di Servizio n. ${odsTxt(d.date)}</small></td>
   <td>${isWork(d)?`<b>${esc(d.ranges||'—')}</b>${pr&&pr!==d.ranges?`<br><s class="mutp">${esc(pr)}</s>`:''}${d.seRanges?`<br>(${esc(d.seRanges)} SE)`:''}${spR(d)?`<br>(${esc(spR(d))} SP)`:''}`:esc(STATI[d.status])}</td>
   <td>${x.map(([c,l])=>`<span class="pb" style="--c:${c}">${esc(l)}</span>`).join('')||'<span class="mutp">—</span>'}</td>
-  <td>${esc(d.tags.map(t=>tagL(t,d)).join(', '))}${d.calNote?`<div>✎ ${esc(d.calNote)}</div>`:''}${d.note?`<div class="mutp">${esc(d.note)}</div>`:''}${d.cambioNote?`<div class="mutp">⇄ ${esc(d.cambioNote)}</div>`:''}</td></tr>`}).join('')||'<tr><td colspan="4" class="mutp">Nessuna giornata.</td></tr>'}
+  <td>${esc(d.tags.map(t=>tagL(t,d)).concat(d.car?[carL(d.car)]:[]).join(', '))}${d.calNote?`<div>✎ ${esc(d.calNote)}</div>`:''}${d.note?`<div class="mutp">${esc(d.note)}</div>`:''}${d.cambioNote?`<div class="mutp">⇄ ${esc(d.cambioNote)}</div>`:''}</td></tr>`}).join('')||'<tr><td colspan="4" class="mutp">Nessuna giornata.</td></tr>'}
  </tbody></table></div>
  <div class="pr-sign"><div>Luogo e data</div><div>${S.userName?esc(S.userName):'Firma'}</div></div>`;
 }
@@ -2852,6 +2857,7 @@ const swPick=c=>`<div class="swp"><input type="hidden" data-k="color" value="${c
 const qn=t=>(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
 const SECN={pro:'Profilo',tur:'Turni e regole',spe:'Spettanze e aggiornamenti',att:'Attività',ind:'Indennità',dat:'Dati e backup'};
 const SQX=[['buste paga cedolino netto stipendio importi tariffe straordinario fesi','Buste paga','Importi, tariffe, dati del cedolino','pay'],['ferie intelligenti ponti vacanze','Ferie intelligenti','Proposte di ponti e vacanze','fer'],['mappa perquisizioni luoghi comuni','Mappa perquisizioni','Comuni delle perquisizioni','map']];
+SQX.push(['auto di servizio macchina targa veicolo','Auto di servizio','Attività › etichetta e targa','car']);
 function setSearch(q){const box=$('#setQR');const n=qn(q);if(n.length<2){box.innerHTML='';return}const ws=n.split(' '),res=[];
  $$('#v-set .card[data-vp]').forEach(c=>{const h=c.querySelector('h4');if(!h)return;const sec=c.dataset.vp,title=h.textContent.trim();
   const els=[h,...c.querySelectorAll('label,summary,.seg button,.swt span,p.mut b')];let best=null;
@@ -2865,7 +2871,7 @@ function setSearch(q){const box=$('#setQR');const n=qn(q);if(n.length<2){box.inn
 let SQ=[];
 $('#setQ').addEventListener('input',e=>setSearch(e.target.value));
 $('#setQR').addEventListener('click',e=>{const b=e.target.closest('[data-sq]');if(!b)return;const r=SQ[+b.dataset.sq];if(!r)return;$('#setQ').value='';$('#setQR').innerHTML='';
- if(r.ext==='pay'){PV=S.pay.cfg?'imp':'intro';PYFROM=S.pay.cfg?'set':null;return go('pay')}if(r.ext==='fer'){FER.list=null;return go('fer')}if(r.ext==='map'){MAPV.sel=null;return go('map')}
+ if(r.ext==='pay'){PV=S.pay.cfg?'imp':'intro';PYFROM=S.pay.cfg?'set':null;return go('pay')}if(r.ext==='fer'){FER.list=null;return go('fer')}if(r.ext==='map'){MAPV.sel=null;return go('map')}if(r.ext==='car'){r.sec='att';r.c=$('#carCard');r.el=r.c}
  const t=$(`#setTabs [data-vt="${r.sec}"]`);t&&t.click();$('#v-set').classList.add('insec');$('#setBack').textContent='‹ '+(SECN[r.sec]||'Impostazioni');
  setTimeout(()=>{const el=r.el&&r.el.offsetParent?r.el:r.c;el.scrollIntoView?.({block:'center',behavior:'smooth'});r.c.classList.remove('qflash');void r.c.offsetWidth;r.c.classList.add('qflash');const d=r.el?.closest?.('details');if(d)d.open=true},60)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sec]');if(b){const t=$(`#setTabs [data-vt="${b.dataset.sec}"]`);t&&t.click();$('#v-set').classList.add('insec');$('#setBack').textContent='‹ '+b.querySelector('b').textContent;scrollTo(0,0)}
@@ -2911,7 +2917,7 @@ document.addEventListener('click',async e=>{if(!e.target.closest('#ledReset'))re
  $('#tagsIn').value=r.tags.join(', ');$('#actIn').value=r.acts.join(', ');ledAll();setDirty=true;toast('Elenchi ripristinati · ricordati di salvare')});
 ['input','change','click'].forEach(ev=>$('#v-set').addEventListener(ev,e=>{const c=e.target.closest('[data-vp]');if(c&&c.dataset.vp!=='dat'&&!e.target.closest('#saveSet')&&(ev!=='click'||e.target.closest('button,[data-abson],.sw,.swatch,input[type=checkbox]')))setDirty=true},true));
 function renderSet(){
- lockCard();
+ lockCard();carCard();
  $('#repSel').innerHTML='<option value="">— Scegli la tua specialità —</option>'+[...new Set(Object.values(REPARTI).map(r=>r.g))].map(g=>`<optgroup label="${g}">`+Object.entries(REPARTI).filter(([,r])=>r.g===g).map(([k,r])=>`<option value="${k}" ${T.reparto===k?'selected':''}>${r.n}</option>`).join('')+'</optgroup>').join('');
  $$('#mealSeg button').forEach(b=>b.classList.toggle('on',b.dataset.meal===(T.meal||'buono')));$('#hdr').value=T.header; $('#userName').value=T.userName||''; $('#actIn').value=(T.actTypes||[]).join(', '); $('#festLoc').value=T.festLoc||''; $('#trnRgBox').innerHTML=trg(T.rules.trnRanges,'id="ru_trnRanges"',1); Object.keys(RULDEF).forEach(k=>{const el=$('#ru_'+k);if(el)el.value=T.rules[k]});
  const cy=new Date().getFullYear();
@@ -3702,6 +3708,26 @@ $('#v-map').addEventListener('click',e=>{const c=e.target.closest('[data-mapc]')
 $('#v-map').addEventListener('change',e=>{if(e.target.id==='mapY'){MAPV.y=e.target.value;MAPV.sel=null;renderMap()}});
 function sideMap(){const el=$('#sideMap');if(!el)return;const n=pqDays(TODAY().slice(0,4)).length,tot=pqDays().length;$('#sideMapCard').hidden=!tot&&!(S.tags||[]).some(t=>/^perquisiz/i.test(t));el.innerHTML=`<div class="py-side"><span>🗺️ Mappa perquisizioni</span><b>${n} <em>›</em></b></div>`}
 document.addEventListener('click',e=>{if(e.target.closest('#sideMapCard')){closeNav&&closeNav();MAPV.sel=null;go('map')}});
+/* ===== Auto di servizio ===== */
+const carL=c=>c?'🚗 '+c.l+(c.p?' · '+c.p:''):'';
+function carMini(){const b=$('#eCar');if(!b)return;const cars=S.cars||[];$$('[data-car]').forEach(c=>c.classList.toggle('on',!!E.car));
+ if(!E.car){b.innerHTML='';return}
+ b.innerHTML=cars.length||E.car?`<div class="carBox"><span>🚗</span><select id="eCarSel">${E.car&&!cars.some(c=>c.id===E.car.id)?`<option value="${esc(E.car.id)}" selected>${esc(E.car.l)} · ${esc(E.car.p)} (non più in elenco)</option>`:''}${cars.length?'':'<option value="">— nessuna auto in elenco —</option>'}${cars.map(c=>`<option value="${esc(c.id)}" ${E.car?.id===c.id?'selected':''}>${esc(c.l)} · ${esc(c.p)}</option>`).join('')}</select></div>`:''}
+document.addEventListener('click',e=>{const c=e.target.closest('#eTags [data-car]');if(!c)return;e.stopPropagation();const cars=S.cars||[];
+ if(E.car){delete E.car;carMini();dayChanged();return}
+ if(!cars.length){ask('Nessuna auto in elenco\nAggiungi prima le auto con etichetta e targa in Impostazioni → Attività → Auto di servizio.',{info:true});return}
+ const c0=cars[0];E.car={id:c0.id,l:c0.l,p:c0.p};carMini();dayChanged();setTimeout(()=>$('#eCarSel')?.focus(),30)},true);
+document.addEventListener('change',e=>{if(e.target.id!=='eCarSel')return;const c=(S.cars||[]).find(x=>x.id===e.target.value);if(c){E.car={id:c.id,l:c.l,p:c.p};dayChanged()}});
+function carCard(){const el=$('#carCard');if(!el)return;const cars=S.cars||[];
+ el.innerHTML=`<h4>🚗 Auto di servizio</h4><p class="mut">Le auto che puoi scegliere nella giornata con «🚗 Auto». Servono per ricostruire con precisione chi ha guidato cosa e quando.</p>
+ <div class="carList">${cars.map(c=>`<div class="carRow"><b>${esc(c.l)}</b><code>${esc(c.p)}</code><span class="grow"></span><button data-carcount="${esc(c.id)}" title="Giornate">${[...DAYS.values()].filter(d=>d.car?.id===c.id).length} gg</button><button data-caredit="${esc(c.id)}" aria-label="Modifica">✎</button><button data-cardel="${esc(c.id)}" aria-label="Togli">✕</button></div>`).join('')||'<div class="mut s" style="padding:6px 2px">Nessuna auto: aggiungine una.</div>'}</div>
+ <div class="row" style="margin-top:10px;gap:6px;flex-wrap:nowrap"><input id="carL" placeholder="Etichetta (es. Alfa Giulia civetta)" style="flex:2"><input id="carP" placeholder="Targa" style="flex:1;text-transform:uppercase"><button id="carAdd" class="pri" style="flex:none">+</button></div>`}
+const carSave=async()=>{await DB.setMeta('settings',S);T.cars=structuredClone(S.cars);carCard()};
+document.addEventListener('click',async e=>{const t=e.target;
+ if(t.closest('#carAdd')){const l=$('#carL').value.trim(),p=$('#carP').value.trim().toUpperCase().replace(/\s+/g,'');if(!l||!p)return toast('Inserisci etichetta e targa');S.cars=[...(S.cars||[]),{id:uid(),l,p}];await carSave();toast('Auto aggiunta');return}
+ const ed=t.closest('[data-caredit]');if(ed){const c=S.cars.find(x=>x.id===ed.dataset.caredit);const l=await ask('Etichetta dell\'auto',{input:'text',value:c.l});if(l==null)return;const p=await ask('Targa',{input:'text',value:c.p});if(p==null)return;c.l=l.trim()||c.l;c.p=p.trim().toUpperCase().replace(/\s+/g,'')||c.p;await carSave();return}
+ const dl=t.closest('[data-cardel]');if(dl){const c=S.cars.find(x=>x.id===dl.dataset.cardel);if(!await ask(`Togliere ${c.l} (${c.p}) dall'elenco?\nLe giornate già registrate con questa auto la conservano.`,{ok:'Togli'}))return;S.cars=S.cars.filter(x=>x!==c);await carSave();return}
+ const cc=t.closest('[data-carcount]');if(cc){const L=[...DAYS.values()].filter(d=>d.car?.id===cc.dataset.carcount).sort((a,b)=>b.date.localeCompare(a.date));if(!L.length)return toast('Nessuna giornata con questa auto');ask('Giornate con questa auto',{info:true,html:L.slice(0,60).map(d=>`<div style="padding:4px 0;border-bottom:1px solid var(--line)">${itD(d.date)} · ${esc(d.ranges||'')}</div>`).join('')+(L.length>60?`<div class="mut s">…e altre ${L.length-60}</div>`:'')})}});
 function sidePay(){const el=$('#sidePay');if(!el)return;try{PYTAX=S.pay.cfg?payTaxProj():null}catch(e){PYTAX=null}
  if(!S.pay.cfg){el.innerHTML=`<div class="py-side"><span>💶 Buste paga</span><a href="#" data-gopay>Configura ›</a></div>`;return}
  try{const b=payBusta(payNext());el.innerHTML=`<div class="py-side"><span>💶 Busta di ${ymLbl(b.m).split(' ')[0].toLowerCase()}</span><b>≈ ${eur(b.tot)} € <em>›</em></b></div>`}catch(e){el.innerHTML=''}}
